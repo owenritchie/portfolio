@@ -315,6 +315,13 @@ const year = new Date().getFullYear();
     display: none;
   }
 
+  /* Not on phones (portrait, or landscape where the screen is short) */
+  @media (max-width: 680px), (pointer: coarse) and (max-height: 500px) {
+    .footer-bleed {
+      display: none !important;
+    }
+  }
+
   /* Switching to dark: the ink arrives in layers, each band sliding up from below the bottom edge,
      the cool back bands first and the hot front ones last */
   .footer-bleed.is-entering .bl {
