@@ -4,9 +4,10 @@ interface Props {
   maxPull?: number;
   size?: string;
   class?: string;
+  togglesTheme?: boolean;
 }
 
-const { restLength = 40, maxPull = 20, size = '44px', class: className } = Astro.props;
+const { restLength = 40, maxPull = 20, size = '44px', class: className, togglesTheme = false } = Astro.props;
 
 const ANCHOR_X = 6;
 const ANCHOR_Y = 6;
@@ -24,6 +25,7 @@ const midY = (ANCHOR_Y + restKnobY) / 2;
   style={`--lamp-size: ${size}`}
   data-rest={restLength}
   data-pull={maxPull}
+  data-toggles-theme={togglesTheme ? undefined : 'false'}
 >
   <svg class="lamp-svg" viewBox={`0 0 ${viewW} ${viewH}`} overflow="visible" aria-hidden="true">
     <path class="lamp-cord" d={`M ${ANCHOR_X} ${ANCHOR_Y} Q ${ANCHOR_X} ${midY} ${ANCHOR_X} ${restKnobY}`}></path>
@@ -45,12 +47,24 @@ const midY = (ANCHOR_Y + restKnobY) / 2;
       <g class="lamp-icon lamp-icon-moon" transform="translate(-12,-12)">
         <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="currentColor"></path>
       </g>
+      {!togglesTheme && (
+        <g clip-path="url(#lamp-knob-clip)">
+          <clipPath id="lamp-knob-clip"><circle r="11"></circle></clipPath>
+          {}
+          <g class="lamp-icon lamp-icon-night" transform="translate(-12,-12)">
+            <path d="M20.5 13.4A8.5 8.5 0 1 1 10.6 3.5a6.7 6.7 0 0 0 9.9 9.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+          </g>
+          <g class="lamp-icon lamp-icon-sparkle" transform="scale(0.88) translate(-12,-12)">
+            <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+          </g>
+        </g>
+      )}
       <circle
         class="lamp-hit"
         r="16"
         tabindex="0"
         role="button"
-        aria-label="Pull the cord to switch between light and dark mode"
+        aria-label={togglesTheme ? 'Pull the cord to switch between light and dark mode' : 'Pull the cord to switch the light'}
       ></circle>
     </g>
   </svg>
@@ -140,6 +154,7 @@ const midY = (ANCHOR_Y + restKnobY) / 2;
       velSmooth = velSmooth * 0.7 + rawVel * 0.3;
       angle = newAngle;
       lastMoveTime = now;
+      dispatchEvent(new CustomEvent('lamp:pull', { detail: extraTarget / MAX_PULL }));
     }
 
     function onPointerUp() {
@@ -147,9 +162,9 @@ const midY = (ANCHOR_Y + restKnobY) / 2;
       dragging = false;
       root.classList.remove('is-dragging');
 
-      if (extraTarget / MAX_PULL > TOGGLE_RATIO) {
-        (window as any).toggleTheme();
-      }
+      const progress = extraTarget / MAX_PULL;
+      const toggled = progress > TOGGLE_RATIO;
+      dispatchEvent(new CustomEvent('lamp:release', { detail: { toggled, progress } }));
 
       extraTarget = 0;
       angularVel = velSmooth;
@@ -164,7 +179,7 @@ const midY = (ANCHOR_Y + restKnobY) / 2;
     hit.addEventListener('keydown', (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        (window as any).toggleTheme();
+        dispatchEvent(new CustomEvent('lamp:release', { detail: { toggled: true, progress: 1 } }));
         angularVel += angle >= 0 ? -0.6 : 0.6;
         start();
       }
@@ -288,7 +303,7 @@ const midY = (ANCHOR_Y + restKnobY) / 2;
   }
 
   :global([data-theme="dark"]) .lamp-knob {
-    fill: var(--accent);
+    fill: oklch(0.64 0.19 320);
   }
 
   .lamp-icon {
@@ -308,6 +323,39 @@ const midY = (ANCHOR_Y + restKnobY) / 2;
   }
 
   :global([data-theme="dark"]) .lamp-icon-moon {
+    display: block;
+  }
+
+  .lamp-toggle[data-toggles-theme="false"] .lamp-knob {
+    fill: oklch(0.84 0.07 295);
+  }
+
+  .lamp-toggle[data-toggles-theme="false"] .lamp-icon {
+    color: var(--light-icon);
+  }
+
+  .lamp-toggle[data-toggles-theme="false"] .lamp-icon-night path {
+    fill: currentColor;
+  }
+
+  .lamp-toggle[data-toggles-theme="false"].is-on .lamp-icon-sparkle {
+    color: var(--light-shine-ink);
+    filter: var(--light-shine-tight);
+  }
+
+  .lamp-toggle[data-toggles-theme="false"].is-on .lamp-icon-sparkle path {
+    fill: currentColor;
+  }
+
+  .lamp-toggle[data-toggles-theme="false"] .lamp-icon-sun,
+  .lamp-toggle[data-toggles-theme="false"] .lamp-icon-moon,
+  .lamp-toggle[data-toggles-theme="false"] .lamp-icon-sparkle,
+  .lamp-toggle[data-toggles-theme="false"].is-on .lamp-icon-night {
+    display: none;
+  }
+
+  .lamp-toggle[data-toggles-theme="false"] .lamp-icon-night,
+  .lamp-toggle[data-toggles-theme="false"].is-on .lamp-icon-sparkle {
     display: block;
   }
 

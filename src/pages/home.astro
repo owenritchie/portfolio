@@ -1,0 +1,19 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Landing from '../components/Landing.astro';
+import HomeContent from '../components/HomeContent.astro';
+---
+
+<Layout title="Owen Ritchie">
+  <script is:inline>
+    document.documentElement.classList.add('at-home');
+    addEventListener('DOMContentLoaded', function () {
+      var el = document.getElementById('home');
+      if (el && scrollY === 0) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY, behavior: 'instant' });
+    });
+  </script>
+  <main>
+    <Landing />
+    <HomeContent />
+  </main>
+</Layout>

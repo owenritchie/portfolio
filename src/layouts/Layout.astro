@@ -24,6 +24,28 @@ const { title } = Astro.props;
       gtag('config', 'G-8RHHBW0QB9');
     </script>
     <script is:inline>
+      (function () {
+        var root = document.documentElement;
+        var apply = function (theme) {
+          root.dataset.theme = theme;
+          var icon = document.getElementById('favicon');
+          if (icon) icon.setAttribute('href', theme === 'dark' ? '/favicon/owen-pink.svg' : '/favicon/owen-green.svg');
+        };
+        var stored = null;
+        try { stored = localStorage.getItem('theme'); } catch (e) {}
+        // Light by default; dark only once someone has chosen it
+        apply(stored === 'dark' ? 'dark' : 'light');
+        window.toggleTheme = function () {
+          var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          apply(next);
+          try { localStorage.setItem('theme', next); } catch (e) {}
+        };
+        addEventListener('lamp:release', function (e) {
+          if (e.detail && e.detail.toggled) window.toggleTheme();
+        });
+      })();
+    </script>
+    <script is:inline>
       if (!matchMedia('(max-width: 680px), (pointer: coarse)').matches) {
         document.documentElement.classList.add('js-reveal');
       }
@@ -44,30 +66,40 @@ const { title } = Astro.props;
   <body>
     <slot />
     <script>
-      const html = document.documentElement;
-      const stored = localStorage.getItem('theme');
-      if (stored) {
-        html.dataset.theme = stored;
-      }
-
-      function updateFavicon() {
-        const link = document.getElementById('favicon');
-        if (link) {
-          link.setAttribute(
-            'href',
-            html.dataset.theme === 'dark' ? '/favicon/owen-pink.svg' : '/favicon/owen-green.svg'
-          );
-        }
-      }
-      updateFavicon();
-
-      window.toggleTheme = () => {
-        const current = html.dataset.theme;
-        const next = current === 'dark' ? 'light' : 'dark';
-        html.dataset.theme = next;
-        localStorage.setItem('theme', next);
-        updateFavicon();
-      };
+      (function () {
+        const root = document.documentElement;
+        const calm = matchMedia('(prefers-reduced-motion: reduce)');
+        let to = 0;
+        let at = 0;
+        let raf = 0;
+        const glide = () => {
+          at += (to - at) * 0.1;
+          if (Math.abs(to - at) < 0.5) at = to;
+          window.scrollTo({ top: at, behavior: 'instant' });
+          raf = at === to ? 0 : requestAnimationFrame(glide);
+        };
+        addEventListener(
+          'wheel',
+          (e) => {
+            if (calm.matches || e.ctrlKey || e.defaultPrevented || root.classList.contains('portal-lock')) return;
+            for (let el = e.target instanceof Element ? e.target : null; el && el !== document.body; el = el.parentElement) {
+              const o = getComputedStyle(el).overflowY;
+              if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight) return;
+            }
+            e.preventDefault();
+            const step = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1;
+            const max = root.scrollHeight - innerHeight;
+            if (!raf) to = at = scrollY;
+            to = Math.min(max, Math.max(0, to + e.deltaY * step));
+            if (!raf) raf = requestAnimationFrame(glide);
+          },
+          { passive: false },
+        );
+        addEventListener('keydown', () => {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        });
+      })();
     </script>
 
     <script>
@@ -139,20 +171,25 @@ const { title } = Astro.props;
   }
 
   :root {
-    --bg: oklch(0.977 0.008 95);
-    --card: oklch(0.945 0.013 92);
-    --border: oklch(0.85 0.014 90);
-    --text: oklch(0.26 0.035 145);
-    --text-muted: oklch(0.48 0.05 145);
-    --accent: oklch(0.5 0.16 145);
+    --bg: oklch(0.975 0.012 135);
+    --card: oklch(0.945 0.02 138);
+    --border: oklch(0.85 0.03 140);
+    --text: oklch(0.27 0.045 150);
+    --text-muted: oklch(0.43 0.045 150);
+    --accent: oklch(0.8 0.1 355);
     --accent-2: oklch(0.74 0.07 60);
     --green: oklch(0.915 0.042 140);
 
     --dash-width: 1.5px;
-    --dash-color: oklch(0.72 0.05 80);
+    --dash-color: oklch(0.74 0.05 145);
 
-    --heading-ink: oklch(0.26 0.035 145);
+    --heading-ink: oklch(0.27 0.05 150);
     --heading-font: 'Myflora', serif;
+
+    --light-icon: oklch(0.45 0.09 295);
+    --light-shine-ink: #fff;
+    --light-shine: drop-shadow(0 0 2px rgb(255 255 255 / 0.9)) drop-shadow(0 0 6px oklch(0.78 0.16 320 / 0.85));
+    --light-shine-tight: drop-shadow(0 0 1px rgb(255 255 255 / 0.9)) drop-shadow(0 0 2.5px oklch(0.78 0.16 320 / 0.85));
 
     --btn: oklch(0.36 0.11 145);
     --btn-hover: oklch(0.5 0.16 145);
@@ -183,7 +220,7 @@ const { title } = Astro.props;
     --border: oklch(0.5 0.05 282);
     --text: oklch(0.95 0.015 288);
     --text-muted: oklch(0.72 0.06 286);
-    --accent: oklch(0.64 0.19 320);
+    --accent: oklch(0.67 0.23 38);
     --accent-2: oklch(0.62 0.2 268);
     --green: color-mix(in oklch, var(--card) 82%, var(--accent) 18%);
 
@@ -249,13 +286,14 @@ const { title } = Astro.props;
   }
 
   .hero { z-index: 1; }
-  #me { z-index: 2; }
-  #work { z-index: 3; }
-  #projects { z-index: 4; }
   .site-footer { z-index: 5; }
 
   ::selection {
     background: var(--accent);
+    color: var(--text);
+  }
+
+  [data-theme="dark"] ::selection {
     color: var(--bg);
   }
 

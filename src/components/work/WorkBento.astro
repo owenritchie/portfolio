@@ -18,9 +18,10 @@ interface Entry {
 
 interface Props {
   entries: Entry[];
+  heading?: string;
 }
 
-const { entries } = Astro.props;
+const { entries, heading = 'My Impact' } = Astro.props;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const fmt = (d: string) => {
@@ -51,7 +52,7 @@ const schools = visible.filter((e) => e.kind === 'education').map(shape);
 
 <section id="work" class="timeline work" aria-label="Work">
   <div class="work-top">
-  <h2 class="work-heading" data-reveal="up"><span class="wh-long">Where I've done my work</span><span class="wh-short">Experience</span></h2>
+  <h2 class="work-heading" data-reveal="up">{heading}</h2>
   </div>
 
   {schools.map((school) => (
@@ -141,28 +142,10 @@ const schools = visible.filter((e) => e.kind === 'education').map(shape);
     width: 100vw;
     margin-left: calc(50% - 50vw);
     margin-right: calc(50% - 50vw);
-    margin-top: calc(-1 * clamp(28px, 5vw, 52px));
     scroll-margin-top: 1.5rem;
     background: var(--bg);
     border-radius: clamp(28px, 5vw, 52px) clamp(28px, 5vw, 52px) 0 0;
-    padding: clamp(2.5rem, 6vw, 4.5rem) max((100vw - 1120px) / 2, clamp(1.5rem, 5vw, 5rem)) clamp(5.5rem, 10vw, 8rem);
-  }
-
-  .work::before {
-    content: "";
-    display: none;
-    position: absolute;
-    inset: 0;
-    border: var(--dash-width) dashed var(--dash-color);
-    border-bottom: none;
-    border-radius: inherit;
-    pointer-events: none;
-    -webkit-mask-image: linear-gradient(to bottom, black 0, black 6px, transparent 64px);
-    mask-image: linear-gradient(to bottom, black 0, black 6px, transparent 64px);
-  }
-
-  :global([data-theme="dark"]) .work::before {
-    display: block;
+    padding: clamp(2.5rem, 6vw, 4.5rem) max((100vw - 1120px) / 2, clamp(1.5rem, 5vw, 5rem)) 0;
   }
 
   .work-heading {
@@ -181,10 +164,6 @@ const schools = visible.filter((e) => e.kind === 'education').map(shape);
     justify-content: space-between;
     gap: 1rem 2rem;
     margin: 0 0 clamp(2.5rem, 6vw, 4rem);
-  }
-
-  .wh-short {
-    display: none;
   }
 
   .work-list {
@@ -394,14 +373,6 @@ const schools = visible.filter((e) => e.kind === 'education').map(shape);
   }
 
   @media (max-width: 860px) {
-    .wh-long {
-      display: none;
-    }
-
-    .wh-short {
-      display: inline;
-    }
-
     .work-group,
     .work-group.flip {
       grid-template-columns: minmax(0, 1fr);

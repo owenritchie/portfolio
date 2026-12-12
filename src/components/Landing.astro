@@ -1,0 +1,388 @@
+---
+import Pendulum from './Pendulum.astro';
+---
+
+<div class="runway">
+<header class="hero is-portal">
+  <p class="hero-name" data-reveal="up">Owen Ritchie</p>
+
+  {}
+  <div class="hero-tilt" data-reveal="scale" style="--rd:0.06s">
+    <div class="hero-media">
+      <img
+        class="hero-img hero-img-light"
+        src="/hero/light-hero-1800.webp"
+        srcset="/hero/light-hero-960.webp 960w, /hero/light-hero-1800.webp 1800w"
+        sizes="(min-width: 1081px) 54vw, 100vw"
+        width="1800"
+        height="1065"
+        alt="Macro photo of ants on a branch against a green background"
+      />
+      <img
+        class="hero-img hero-img-dark"
+        src="/hero/dark-hero-1800.webp"
+        srcset="/hero/dark-hero-960.webp 960w, /hero/dark-hero-1800.webp 1800w"
+        sizes="(min-width: 1081px) 54vw, 100vw"
+        width="1800"
+        height="1065"
+        alt="Stone staircase climbing a Mayan pyramid at dusk"
+        fetchpriority="high"
+      />
+      <h1 class="hero-big"><span>Owen Ritchie</span></h1>
+      <span class="hero-shine" aria-hidden="true"></span>
+    </div>
+  </div>
+</header>
+</div>
+
+<Pendulum />
+
+<script>
+  const big = document.querySelector<HTMLElement>('.hero-big');
+  const media = document.querySelector<HTMLElement>('.hero-media');
+  if (big && media) {
+    const fit = () => {
+      if (!media.clientWidth) return;
+      big.style.fontSize = '100px';
+      const style = getComputedStyle(big);
+      const room = media.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const text = big.firstElementChild as HTMLElement;
+      big.style.fontSize = `${((100 * room) / text.offsetWidth) * 0.99}px`;
+    };
+    document.fonts.ready.then(fit);
+    new ResizeObserver(fit).observe(media);
+  }
+
+  const portalHero = document.querySelector<HTMLElement>('.hero.is-portal');
+  const homeEl = document.querySelector<HTMLElement>('.home-content');
+  const runway = document.querySelector<HTMLElement>('.runway');
+  if (portalHero && homeEl && runway) {
+    const tilt = portalHero.querySelector<HTMLElement>('.hero-tilt')!;
+    const cardMedia = portalHero.querySelector<HTMLElement>('.hero-media')!;
+    const nameEl = portalHero.querySelector<HTMLElement>('.hero-big span')!;
+    const lamp = document.querySelector<HTMLElement>('.lamp-anchor');
+    const shineEl = portalHero.querySelector<HTMLElement>('.hero-shine');
+
+    const ZOOM = 16;
+    const FALL = 50;
+    const PERSPECTIVE = 1000;
+    const FOCUS_AT = 0.4;
+
+    let raf = 0;
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+    const smooth = (v: number) => {
+      const k = clamp(v);
+      return k * k * (3 - 2 * k);
+    };
+    const span = (v: number, a: number, b: number) => clamp((v - a) / (b - a));
+
+    let focus = { x: 0, y: 0 };
+    let toCentre = { x: 0, y: 0 };
+    const measure = () => {
+      const prev = portalHero.style.transform;
+      portalHero.style.transform = 'none';
+      const r = portalHero.getBoundingClientRect();
+      portalHero.style.transform = prev;
+      const pinned = parseFloat(getComputedStyle(portalHero).top);
+      const top = Number.isFinite(pinned) ? pinned : r.top;
+      const h1 = nameEl.parentElement!;
+      const mx = tilt.offsetLeft + cardMedia.offsetLeft;
+      const my = tilt.offsetTop + cardMedia.offsetTop;
+      focus = {
+        x: mx + h1.offsetLeft + nameEl.offsetLeft + nameEl.offsetWidth / 2,
+        y: my + cardMedia.offsetHeight * FOCUS_AT,
+      };
+      toCentre = { x: innerWidth / 2 - (r.left + focus.x), y: innerHeight / 2 - (top + focus.y) };
+      portalHero.style.transformOrigin = `${focus.x}px ${focus.y}px`;
+    };
+
+    const render = (v: number) => {
+      const dolly = span(v, 0, 0.62);
+      const scale = Math.exp(Math.log(ZOOM) * dolly ** 2.3);
+      const centre = smooth(dolly) ** 1.3;
+      portalHero.style.transform =
+        `translate(${(toCentre.x * centre).toFixed(1)}px, ${(toCentre.y * centre).toFixed(1)}px) scale(${scale.toFixed(4)})`;
+
+      const deg = smooth(span(v, 0, 0.5)) * FALL;
+      tilt.style.transform = `perspective(${PERSPECTIVE}px) rotateX(${deg.toFixed(2)}deg)`;
+      if (shineEl) {
+        const k = deg / FALL;
+        shineEl.style.opacity = smooth(k / 0.35).toFixed(3);
+        shineEl.style.backgroundPosition = `${(120 - 140 * k).toFixed(1)}% 0, 0 0`;
+      }
+      const cardOpacity = 1 - smooth(span(v, 0.42, 0.62));
+      tilt.style.opacity = v > 0 ? cardOpacity.toFixed(3) : '';
+      tilt.style.transition = v > 0 ? 'none' : '';
+      tilt.style.transformOrigin = v > 0 ? '50% 100%' : '50% 50%';
+
+      if (lamp) {
+        lamp.style.opacity = (1 - smooth(span(v, 0, 0.1))).toFixed(3);
+        lamp.style.visibility = v > 0.1 ? 'hidden' : '';
+      }
+    };
+
+    const END = 0.62;
+    const RUN = () => innerHeight * 0.9;
+    const JOURNEY = 0.8;
+    let p = 0;
+    let lastY = -1;
+    let quietSince = 0;
+    const OVER = () => portalHero.offsetHeight + RUN() * (1 - JOURNEY) - innerHeight * 0.3;
+    const simple = matchMedia('(max-width: 680px) and (orientation: portrait)');
+    const sizeRunway = () => {
+      runway.style.height = simple.matches ? '' : `${portalHero.offsetHeight + RUN()}px`;
+      homeEl.style.marginTop = simple.matches ? '' : `${-OVER()}px`;
+    };
+    const flatten = () => {
+      portalHero.style.transform = '';
+      tilt.style.transform = '';
+      tilt.style.opacity = '';
+      tilt.style.transition = '';
+      tilt.style.transformOrigin = '';
+      if (shineEl) shineEl.style.opacity = '';
+    };
+    const sync = () => {
+      if (simple.matches) {
+        const home = !onScreen(tilt);
+        document.documentElement.classList.toggle('at-home', home);
+        const want = home ? '/home' : '/';
+        if (location.pathname !== want) history.replaceState(history.state, '', want + location.hash);
+        return;
+      }
+      const y = scrollY;
+      const run = RUN();
+      p = clamp(y / (run * JOURNEY)) * END;
+      const home = y >= run * JOURNEY - 2;
+      document.documentElement.classList.toggle('at-home', home);
+      const want = home ? '/home' : '/';
+      if (location.pathname !== want) history.replaceState(history.state, '', want + location.hash);
+    };
+    const nameLine = portalHero.querySelector<HTMLElement>('.hero-name');
+    const onScreen = (el: HTMLElement | null) => {
+      if (!el || !el.offsetParent) return false;
+      const r = el.getBoundingClientRect();
+      if (!(r.bottom > 0 && r.top < innerHeight && r.width > 0)) return false;
+      return !el.style.opacity || parseFloat(el.style.opacity) > 0.02;
+    };
+    const syncCardGone = () => {
+      document.documentElement.classList.toggle('card-gone', !onScreen(tilt) && !onScreen(nameLine));
+    };
+    const loop = (t: number) => {
+      const y = scrollY;
+      if (y !== lastY) {
+        lastY = y;
+        quietSince = t;
+      }
+      sync();
+      if (!simple.matches) render(p);
+      syncCardGone();
+      if (t - quietSince < 250) raf = requestAnimationFrame(loop);
+      else raf = 0;
+    };
+    addEventListener('scroll', () => {
+      if (!raf) raf = requestAnimationFrame(loop);
+    }, { passive: true });
+
+    const refresh = () => {
+      measure();
+      sizeRunway();
+      sync();
+      if (simple.matches) flatten();
+      else render(p);
+      syncCardGone();
+    };
+    measure();
+    sizeRunway();
+    sync();
+    syncCardGone();
+    document.fonts.ready.then(refresh);
+    addEventListener('resize', refresh);
+    simple.addEventListener('change', refresh);
+  }
+</script>
+
+<style>
+  .hero {
+    max-width: 58rem;
+    margin-inline: auto;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    padding-top: clamp(2rem, 8cqw, 5rem);
+    padding-bottom: clamp(1rem, 3cqw, 2rem);
+    position: relative;
+    isolation: isolate;
+    container-type: inline-size;
+  }
+
+  .hero-name {
+    display: none;
+    font-family: var(--heading-font);
+    font-weight: bold;
+    font-size: clamp(2.4rem, 11cqw, 3.4rem);
+    line-height: 1;
+    color: var(--heading-ink);
+    margin: 0 0 1.2rem;
+  }
+
+  .hero-tilt {
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-media {
+    --inset: clamp(1rem, 3cqw, 1.9rem);
+    flex-shrink: 0;
+    aspect-ratio: 16 / 9;
+    border-radius: clamp(16px, 3cqw, 28px);
+    overflow: hidden;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-media::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.35), transparent 45%);
+  }
+
+  :global([data-theme="dark"]) .hero-media::after {
+    display: none;
+  }
+
+  .hero-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .hero-img-dark {
+    display: none;
+  }
+
+  :global([data-theme="dark"]) .hero-img-light {
+    display: none;
+  }
+
+  :global([data-theme="dark"]) .hero-img-dark {
+    display: block;
+  }
+
+  .hero-big {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--inset) * 0.55);
+    margin: 0;
+    padding: 0 var(--inset);
+    font-family: var(--heading-font);
+    font-weight: bold;
+    font-size: 15cqw;
+    line-height: 0.8;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    color: var(--bg);
+    text-align: center;
+  }
+
+  :global([data-theme="dark"]) .hero-big {
+    color: var(--heading-ink);
+  }
+
+  .hero-shine {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    background:
+      linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.5) 50%, transparent 65%) no-repeat 0 0 / 250% 100%,
+      linear-gradient(to bottom, rgb(255 255 255 / 0.22), transparent 55%);
+    background-position: 120% 0, 0 0;
+    mix-blend-mode: soft-light;
+  }
+
+
+  .hero.is-portal .hero-tilt {
+    animation: none;
+    transform-origin: 50% 100%;
+    will-change: transform;
+  }
+
+  .hero.is-portal {
+    will-change: transform;
+    position: sticky;
+    top: var(--pad, 2rem);
+  }
+
+  .runway {
+    position: relative;
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    overflow: clip;
+  }
+
+  @media (orientation: landscape) {
+    .hero {
+      --hero-w: min(54vw, 96svh);
+      max-width: none;
+      width: var(--hero-w);
+      margin-inline: calc((100% - var(--hero-w)) / 2);
+      justify-content: center;
+      padding-block: 0 calc(2 * var(--pad, 2rem) + 7vh);
+    }
+
+    .hero-media {
+      --inset: 3cqw;
+      border-radius: 3cqw;
+    }
+  }
+
+  @media (orientation: portrait) and (min-width: 681px) {
+    .hero {
+      max-width: none;
+      justify-content: center;
+      padding-block: 0 calc(2 * var(--pad, 2rem) + 7vh);
+      padding-inline: clamp(2.5rem, 9vw, 6rem);
+    }
+
+    .hero-media {
+      aspect-ratio: 4 / 3;
+    }
+  }
+
+  @media (orientation: portrait) and (max-width: 680px) {
+    .hero.is-portal {
+      position: relative;
+      top: auto;
+      will-change: auto;
+    }
+
+    .hero.is-portal .hero-tilt {
+      will-change: auto;
+    }
+
+    .hero {
+      max-width: none;
+      min-height: 0;
+      padding: 0.5rem var(--pad, 1rem) 0;
+    }
+
+    .hero-media {
+      aspect-ratio: 4 / 3;
+    }
+
+    :global(.home-content) {
+      border-radius: 0;
+    }
+  }
+</style>

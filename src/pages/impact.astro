@@ -1,0 +1,47 @@
+---
+import Layout from '../layouts/Layout.astro';
+import IconLoopButton from '../components/IconLoopButton.astro';
+import WorkBento from '../components/work/WorkBento.astro';
+import Footer from '../components/Footer.astro';
+import Pendulum from '../components/Pendulum.astro';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const { entries } = JSON.parse(readFileSync(join(process.cwd(), 'public/config/timeline.json'), 'utf-8'));
+---
+
+<Layout title="My Impact — Owen Ritchie">
+  <Pendulum />
+  <div class="page">
+    <header class="page-header">
+      <IconLoopButton label="Back" href="/home" id="impact-back" />
+    </header>
+
+    <WorkBento entries={entries} heading="My Impact" />
+  </div>
+
+  <Footer rounded flush />
+</Layout>
+
+<script>
+  document.getElementById('impact-back')?.addEventListener('click', (e) => {
+    if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) {
+      e.preventDefault();
+      history.back();
+    }
+  });
+</script>
+
+<style>
+  .page {
+    width: 100%;
+    position: relative;
+  }
+
+  .page-header {
+    display: flex;
+    align-items: center;
+    min-height: 2.2rem;
+    margin-bottom: 1rem;
+  }
+</style>

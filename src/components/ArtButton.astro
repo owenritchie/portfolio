@@ -1,0 +1,318 @@
+---
+const { inline = false } = Astro.props as { inline?: boolean };
+---
+
+<div class:list={['art-btn', { 'is-inline': inline }]}>
+  <a class="auto-btn" href="/art" aria-label="View My Art">
+    <span class="ab-glow" aria-hidden="true"><span class="ab-grain"></span></span>
+    <span class="ab-icon" aria-hidden="true">
+      {}
+      <svg class="ab-snail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M2 13a6 6 0 1 0 12 0 4 4 0 1 0-8 0 2 2 0 0 0 4 0" /><circle cx="10" cy="13" r="8" /><path d="M2 21h12c4.4 0 8-3.6 8-8V7a2 2 0 1 0-4 0v6" /><path d="m18 3 1.1 2.2" /><path d="m22 3-1.1 2.2" /></svg>
+      {}
+      <svg class="ab-feather" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12.67 19a2 2 0 0 0 1.416-.588l6.154-6.172a6 6 0 0 0-8.49-8.49L5.586 9.914A2 2 0 0 0 5 11.328V18a1 1 0 0 0 1 1z" /><path d="M16 8 2 22" /><path d="M17.5 15H9" /></svg>
+    </span>
+    <span class="ab-text">{Array.from('View My Art').map((c) => <span class="ab-ch">{c === ' ' ? '\u00a0' : c}</span>)}</span>
+  </a>
+</div>
+
+<script>
+  for (const btn of document.querySelectorAll<HTMLElement>('.art-btn .auto-btn')) {
+    const root = document.documentElement;
+    const want = () => (root.dataset.theme === 'dark' ? 'feather' : 'snail');
+    btn.dataset.icon = want();
+    let target = btn.dataset.icon;
+    const icon = btn.querySelector<HTMLElement>('.ab-icon')!;
+    const text = btn.querySelector<HTMLElement>('.ab-text')!;
+    const chars = Array.from(text.querySelectorAll<HTMLElement>('.ab-ch'));
+    const MOVE = 280;
+    const TYPE = 18;
+    const ease = 'cubic-bezier(0.65, 0, 0.35, 1)';
+    let run = 0;
+    let timers: number[] = [];
+    new MutationObserver(() => {
+      const next = want();
+      if (target === next) return;
+      target = next;
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const me = ++run;
+      timers.forEach(clearTimeout);
+      timers = [];
+      [icon, text, ...chars].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+      chars.forEach((c) => (c.style.opacity = ''));
+      if (reduce) {
+        btn.dataset.icon = next;
+        return;
+      }
+      const far = text.offsetWidth + 10;
+      const out = icon.animate(
+        { translate: ['0 0', `${far}px 0`], opacity: [1, 0] },
+        { duration: MOVE, easing: ease, fill: 'forwards' },
+      );
+      text.animate(
+        { clipPath: ['inset(0 0 0 0)', 'inset(0 0 0 100%)'] },
+        { duration: MOVE * 0.85, easing: ease, fill: 'forwards' },
+      );
+      out.finished
+        .then(() => {
+          if (me !== run) return;
+          chars.forEach((c) => (c.style.opacity = '0'));
+          text.getAnimations().forEach((a) => a.cancel());
+          btn.dataset.icon = next;
+          out.cancel();
+          return icon.animate(
+            { translate: [`${far}px 0`, '0 0'], opacity: [0, 1] },
+            { duration: MOVE, easing: ease, fill: 'backwards' },
+          ).finished;
+        })
+        .then(() => {
+          if (me !== run) return;
+          chars.forEach((c, i) =>
+            timers.push(
+              window.setTimeout(() => {
+                if (me !== run) return;
+                c.style.opacity = '';
+                c.animate(
+                  { translate: ['0 -0.7em', '0 0'], opacity: [0, 1] },
+                  { duration: 180, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)' },
+                );
+              }, i * TYPE),
+            ),
+          );
+        })
+        .catch(() => {});
+    }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+</script>
+
+<style>
+  .art-btn {
+    position: fixed;
+    z-index: 400;
+    top: clamp(1.25rem, 3vh, 2rem);
+    right: clamp(1.25rem, 4vw, 3rem);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base);
+  }
+
+  :global(html.card-gone) .art-btn {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity var(--dur-base) var(--ease-out), visibility 0s linear 0s;
+  }
+
+  .art-btn.is-inline,
+  :global(html.card-gone) .art-btn.is-inline {
+    display: none;
+  }
+
+  @media (orientation: portrait) and (max-width: 680px) {
+    .art-btn:not(.is-inline),
+    :global(html.card-gone) .art-btn:not(.is-inline) {
+      display: none;
+    }
+
+    .art-btn.is-inline,
+    :global(html.card-gone) .art-btn.is-inline {
+      display: block;
+      position: static;
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* A touch smaller beside the heading */
+    .art-btn.is-inline .auto-btn {
+      height: 40px;
+      padding: 0 16px 0 13px;
+      gap: 8px;
+    }
+
+    .art-btn.is-inline .ab-text {
+      font-size: 0.95rem;
+    }
+  }
+
+  .auto-btn {
+    --ab-ink: oklch(0.3 0.06 150);
+    --ab-a: oklch(0.82 0.1 355 / 0.85);
+    --ab-b: oklch(0.8 0.13 140 / 0.7);
+    --ab-c: oklch(0.88 0.07 350 / 0.6);
+    --ab-glint-1: oklch(0.99 0.01 100 / 0.8);
+    --ab-glint-2: oklch(0.76 0.13 355 / 0.6);
+    --ab-rest: 0.75;
+  }
+
+  :global([data-theme="dark"]) .auto-btn {
+    --ab-ink: oklch(0.98 0.02 70);
+    --ab-a: oklch(0.66 0.24 36 / 0.9);
+    --ab-b: oklch(0.74 0.2 55 / 0.8);
+    --ab-c: oklch(0.56 0.23 28 / 0.75);
+    --ab-glint-1: oklch(0.88 0.17 85 / 0.75);
+    --ab-glint-2: oklch(0.78 0.2 48 / 0.75);
+    --ab-rest: 0.85;
+  }
+
+  .auto-btn {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 48px;
+    padding: 0 21px 0 16px;
+    border-radius: 999px;
+    color: var(--ab-ink);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .auto-btn:focus-visible {
+    outline: none;
+  }
+
+  .auto-btn::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -8.5px;
+    border: var(--dash-width) dashed var(--dash-color);
+    border-radius: 999px;
+    opacity: 0;
+    transform: scale(0.94);
+    transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+  }
+
+  .auto-btn:is(:hover, :focus-visible)::after {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .ab-icon {
+    display: grid;
+    place-items: center;
+    width: 21px;
+    height: 21px;
+  }
+
+  .ab-icon svg {
+    grid-area: 1 / 1;
+    width: 21px;
+    height: 21px;
+    stroke-width: 1.6;
+  }
+
+  .ab-snail {
+    transform: scaleX(-1);
+  }
+
+  .ab-feather,
+  :global([data-theme="dark"]) .auto-btn:not([data-icon]) .ab-snail,
+  .auto-btn[data-icon="feather"] .ab-snail {
+    display: none;
+  }
+
+  :global([data-theme="dark"]) .auto-btn:not([data-icon]) .ab-feather,
+  .auto-btn[data-icon="feather"] .ab-feather {
+    display: block;
+  }
+
+  .ab-ch {
+    display: inline-block;
+  }
+
+  .ab-text {
+    font-weight: 500;
+    font-size: 1rem;
+    line-height: 1;
+    white-space: nowrap;
+    translate: 0 -0.5px;
+  }
+
+  .ab-glow {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      radial-gradient(55% 90% at 30% 40%, var(--ab-a), transparent 70%),
+      radial-gradient(60% 100% at 75% 65%, var(--ab-b), transparent 70%),
+      radial-gradient(40% 70% at 55% 20%, var(--ab-c), transparent 70%);
+    background-size: 160% 160%, 170% 170%, 150% 150%;
+    background-position: 0% 0%, 100% 100%, 50% 0%;
+    opacity: var(--ab-rest);
+    transition: opacity var(--dur-base) var(--ease-out);
+  }
+
+  .auto-btn:is(:hover, :focus-visible) .ab-glow {
+    opacity: 1;
+  }
+
+  .ab-glow::before,
+  .ab-glow::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+
+  .ab-glow::before {
+    background: radial-gradient(35% 80% at 22% 70%, var(--ab-glint-1), transparent 70%);
+  }
+
+  .ab-glow::after {
+    background: radial-gradient(35% 80% at 80% 30%, var(--ab-glint-2), transparent 70%);
+  }
+
+  .ab-grain {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='2.2' intercept='-0.6'/%3E%3CfeFuncG type='linear' slope='2.2' intercept='-0.6'/%3E%3CfeFuncB type='linear' slope='2.2' intercept='-0.6'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 150px 150px;
+    mix-blend-mode: overlay;
+    opacity: 0.32;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ab-grain {
+      animation: ab-static 0.9s steps(1) infinite;
+    }
+
+    .ab-glow {
+      animation: ab-drift 11s ease-in-out infinite alternate;
+    }
+
+    .ab-glow::before {
+      animation: ab-glint 13s ease-in-out infinite;
+    }
+
+    .ab-glow::after {
+      animation: ab-glint 17s ease-in-out 6s infinite;
+    }
+  }
+
+  @keyframes ab-drift {
+    0% { background-position: 0% 0%, 100% 100%, 50% 0%; }
+    50% { background-position: 60% 40%, 30% 60%, 0% 80%; }
+    100% { background-position: 100% 80%, 0% 20%, 90% 40%; }
+  }
+
+  @keyframes ab-glint {
+    0%, 62%, 100% { opacity: 0; }
+    74% { opacity: 1; }
+    86% { opacity: 0; }
+  }
+
+  @keyframes ab-static {
+    0% { background-position: 0 0; }
+    12% { background-position: -73px 41px; }
+    25% { background-position: 58px -96px; }
+    37% { background-position: -121px -18px; }
+    50% { background-position: 34px 87px; }
+    62% { background-position: 102px 23px; }
+    75% { background-position: -47px -133px; }
+    87% { background-position: 141px 66px; }
+  }
+</style>

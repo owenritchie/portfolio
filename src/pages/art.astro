@@ -1,11 +1,11 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import IconLoopButton from '../components/IconLoopButton.astro';
-import LampToggle from '../components/LampToggle.astro';
 import FeaturedSection from '../components/art/FeaturedSection.astro';
 import Gallery from '../components/art/Gallery.astro';
 import Lightbox from '../components/art/Lightbox.astro';
 import Footer from '../components/Footer.astro';
+import Pendulum from '../components/Pendulum.astro';
 import { readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
@@ -16,21 +16,13 @@ const photoFiles = (await readdir(photosDir))
 ---
 
 <Layout title="Art — Owen Ritchie">
+  <Pendulum />
   <div class="page">
-    <div class="lamp-anchor">
-      <div class="lamp">
-        <LampToggle restLength={90} maxPull={36} size="46px" class="art-lamp" />
-      </div>
-    </div>
-
     <header class="page-header">
       <IconLoopButton
-        icon="arrow-left"
         label="Back"
-        direction="left"
-        variant="accent"
-        tone="page"
-        href="/"
+        href="/home"
+        id="art-back"
       />
     </header>
 
@@ -44,40 +36,19 @@ const photoFiles = (await readdir(photosDir))
 
 </Layout>
 
+<script>
+  document.getElementById('art-back')?.addEventListener('click', (e) => {
+    if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) {
+      e.preventDefault();
+      history.back();
+    }
+  });
+</script>
+
 <style>
   .page {
     width: 100%;
     position: relative;
-  }
-
-  .lamp-anchor {
-    position: fixed;
-    top: 2rem;
-    left: 0;
-    width: 100vw;
-    height: 0;
-    z-index: 150;
-    pointer-events: none;
-  }
-
-  .lamp {
-    position: absolute;
-    top: -3.5rem;
-    right: 2.5rem;
-    width: 46px;
-    pointer-events: none;
-  }
-
-  @media (max-width: 480px) {
-    .lamp {
-      top: -2.5rem;
-    }
-  }
-
-  @media (max-width: 1024px), (pointer: coarse) {
-    .lamp-anchor {
-      display: none;
-    }
   }
 
   .page-header {

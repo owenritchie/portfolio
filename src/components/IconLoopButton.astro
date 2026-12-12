@@ -1,50 +1,19 @@
 ---
 interface Props {
-  icon: 'download' | 'arrow-up' | 'arrow-down' | 'arrow-left' | 'mouse';
   label: string;
-  direction?: 'up' | 'down' | 'left' | 'right';
-  variant?: 'download' | 'to-top' | 'accent';
-  tone?: 'green' | 'page';
   href?: string;
   id?: string;
   target?: string;
   rel?: string;
 }
 
-const {
-  icon,
-  label,
-  direction = 'up',
-  variant = 'download',
-  tone = 'green',
-  href,
-  id,
-  target,
-  rel,
-} = Astro.props;
-
-const paths: Record<Props['icon'], string> = {
-  download:
-    '<path d="M12 13v8l-4-4" /><path d="m12 21 4-4" /><path d="M4.393 15.269A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.436 8.284" />',
-  'arrow-up': '<path d="M12 19V5M12 5l-6.5 6.5M12 5l6.5 6.5" />',
-  'arrow-down': '<path d="M12 5v14M12 19l-6.5-6.5M12 19l6.5-6.5" />',
-  mouse: '<rect x="6.5" y="3" width="11" height="18" rx="5.5" /><path d="M12 7v3" />',
-  'arrow-left': '<path d="M19 12H5M5 12l6.5-6.5M5 12l6.5 6.5" />',
-};
+const { label, href, id, target, rel } = Astro.props;
 
 const Tag = href ? 'a' : 'button';
 const tagAttrs = href ? { href, target, rel } : { type: 'button' as const };
 ---
 
-<Tag
-  class="ib"
-  data-dir={direction}
-  data-variant={variant}
-  data-tone={tone}
-  id={id}
-  aria-label={label}
-  {...tagAttrs}
->
+<Tag class="ib" id={id} aria-label={label} {...tagAttrs}>
   <span class="ib-viewport">
     <span class="ib-icon ib-icon--lead">
       <svg
@@ -56,8 +25,7 @@ const tagAttrs = href ? { href, target, rel } : { type: 'button' as const };
         stroke-linejoin="round"
         aria-hidden="true"
         focusable="false"
-        set:html={paths[icon]}
-      />
+      ><path d="M19 12H5M5 12l6.5-6.5M5 12l6.5 6.5" /></svg>
     </span>
     <span class="ib-icon ib-icon--next">
       <svg
@@ -69,17 +37,22 @@ const tagAttrs = href ? { href, target, rel } : { type: 'button' as const };
         stroke-linejoin="round"
         aria-hidden="true"
         focusable="false"
-        set:html={paths[icon]}
-      />
+      ><path d="M19 12H5M5 12l6.5-6.5M5 12l6.5 6.5" /></svg>
     </span>
   </span>
 </Tag>
 
 <style>
   .ib {
-    --ib-size: 3.1rem;
+    --ib-size: 48px;
     --ib-icon: 22px;
     --ib-travel: 150%;
+    --ib-bg: transparent;
+    --ib-fg: oklch(0.32 0.05 150);
+    --tx: calc(-1 * var(--ib-travel));
+    --ty: 0px;
+    --rx: var(--ib-travel);
+    --ry: 0px;
     position: relative;
     isolation: isolate;
     display: inline-flex;
@@ -89,38 +62,13 @@ const tagAttrs = href ? { href, target, rel } : { type: 'button' as const };
     width: var(--ib-size);
     height: var(--ib-size);
     padding: 0;
-    border: none;
+    border: var(--dash-width) dashed var(--dash-color);
     border-radius: 999px;
     background: var(--ib-bg);
     color: var(--ib-fg);
     text-decoration: none;
     cursor: pointer;
     transition: background var(--dur-base) var(--ease-out);
-  }
-
-  .ib[data-dir="up"] {
-    --tx: 0px;
-    --ty: calc(-1 * var(--ib-travel));
-    --rx: 0px;
-    --ry: var(--ib-travel);
-  }
-  .ib[data-dir="down"] {
-    --tx: 0px;
-    --ty: var(--ib-travel);
-    --rx: 0px;
-    --ry: calc(-1 * var(--ib-travel));
-  }
-  .ib[data-dir="left"] {
-    --tx: calc(-1 * var(--ib-travel));
-    --ty: 0px;
-    --rx: var(--ib-travel);
-    --ry: 0px;
-  }
-  .ib[data-dir="right"] {
-    --tx: var(--ib-travel);
-    --ty: 0px;
-    --rx: calc(-1 * var(--ib-travel));
-    --ry: 0px;
   }
 
   .ib-viewport {
@@ -181,119 +129,12 @@ const tagAttrs = href ? { href, target, rel } : { type: 'button' as const };
     outline: none;
   }
 
-  .ib[data-variant="download"] {
-    --ib-bg: var(--btn-2);
-    --ib-fg: var(--bg);
-    margin-top: 0.4rem;
-  }
-
-  .ib[data-variant="download"]:hover,
-  .ib[data-variant="download"]:focus-visible {
-    --ib-bg: var(--btn-2-hover);
-  }
-
-  :global([data-theme="dark"]) .ib[data-variant="download"] {
-    --ib-fg: var(--text);
-    border: var(--dash-width) dashed var(--dash-color);
-  }
-
-  .ib[data-variant="accent"],
-  .ib[data-variant="to-top"] {
-    --ib-size: 48px;
-    --ib-bg: var(--btn);
-    --ib-fg: var(--btn-fg);
-  }
-
-  .ib[data-variant="accent"]:hover,
-  .ib[data-variant="accent"]:focus-visible,
-  .ib[data-variant="to-top"]:hover,
-  .ib[data-variant="to-top"]:focus-visible {
-    --ib-bg: var(--btn-hover);
-  }
-
-  .ib[data-variant="to-top"] {
-    position: fixed;
-    right: clamp(1rem, 3vw, 1.75rem);
-    bottom: clamp(1rem, 3vw, 1.75rem);
-    z-index: 90;
-    opacity: 0;
-    visibility: hidden;
-    translate: 0 10px;
-    transition:
-      background var(--dur-base) var(--ease-out),
-      opacity var(--dur-base) var(--ease-out),
-      translate var(--dur-base) var(--ease-out),
-      visibility 0s linear var(--dur-base);
-  }
-
-  .ib[data-variant="to-top"] {
-    --ib-bg: transparent;
-    --ib-fg: oklch(0.42 0.06 70);
-    border: var(--dash-width) dashed var(--dash-color);
-  }
-
-  :global(:root:not([data-theme="dark"])) .ib[data-variant="to-top"]:hover,
-  :global(:root:not([data-theme="dark"])) .ib[data-variant="to-top"]:focus-visible {
+  .ib:hover,
+  .ib:focus-visible {
     --ib-bg: color-mix(in oklch, var(--dash-color) 25%, transparent);
   }
 
-  :global([data-theme="dark"]) .ib[data-variant="to-top"] {
-    --ib-bg: transparent;
+  :global([data-theme="dark"]) .ib {
     --ib-fg: oklch(0.84 0.07 295);
-    border-color: var(--dash-color);
-  }
-
-  :global([data-theme="dark"]) .ib[data-variant="to-top"]:hover,
-  :global([data-theme="dark"]) .ib[data-variant="to-top"]:focus-visible {
-    --ib-bg: color-mix(in oklch, var(--dash-color) 25%, transparent);
-  }
-
-  .ib[data-variant="accent"],
-  .ib[data-variant="to-top"][data-tone="page"] {
-    --ib-bg: transparent;
-    --ib-fg: oklch(0.42 0.06 70);
-    border: var(--dash-width) dashed var(--dash-color);
-  }
-
-  .ib[data-variant="accent"]:hover,
-  .ib[data-variant="accent"]:focus-visible,
-  .ib[data-variant="to-top"][data-tone="page"]:hover,
-  .ib[data-variant="to-top"][data-tone="page"]:focus-visible {
-    --ib-bg: color-mix(in oklch, var(--dash-color) 25%, transparent);
-  }
-
-  :global([data-theme="dark"]) .ib[data-variant="accent"],
-  :global([data-theme="dark"]) .ib[data-variant="to-top"][data-tone="page"] {
-    --ib-bg: transparent;
-    --ib-fg: oklch(0.84 0.07 295);
-    border-color: var(--dash-color);
-  }
-
-  :global([data-theme="dark"]) .ib[data-variant="accent"]:hover,
-  :global([data-theme="dark"]) .ib[data-variant="accent"]:focus-visible,
-  :global([data-theme="dark"]) .ib[data-variant="to-top"][data-tone="page"]:hover,
-  :global([data-theme="dark"]) .ib[data-variant="to-top"][data-tone="page"]:focus-visible {
-    --ib-bg: color-mix(in oklch, var(--dash-color) 25%, transparent);
-  }
-
-  :global(:root:not([data-theme="dark"])) .ib:is([data-variant="accent"], [data-variant="to-top"]) {
-    --ib-bg: oklch(0.26 0.035 145);
-    --ib-fg: oklch(0.945 0.013 92);
-    border-color: transparent;
-  }
-
-  :global(:root:not([data-theme="dark"])) .ib:is([data-variant="accent"], [data-variant="to-top"])::after {
-    border-color: oklch(0.45 0.04 145);
-  }
-
-  :global(:root:not([data-theme="dark"])) .ib:is([data-variant="accent"], [data-variant="to-top"]):is(:hover, :focus-visible) {
-    --ib-bg: oklch(0.34 0.05 145);
-  }
-
-  .ib[data-variant="to-top"].is-visible {
-    opacity: 1;
-    visibility: visible;
-    translate: 0 0;
-    transition-delay: 0s;
   }
 </style>
