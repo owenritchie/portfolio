@@ -159,17 +159,14 @@ let projects: Row[] = [];
     position: absolute;
     left: 0;
     bottom: 0;
-    width: 100%;
-    transform: scaleX(0);
-    transform-origin: right;
+    width: 0;
     height: 1px;
     background: currentColor;
-    transition: transform 0.38s var(--ease-out);
+    transition: width 0.38s var(--ease-out);
   }
 
   .plain a:is(:hover, :focus-visible)::after {
-    transform: scaleX(1);
-    transform-origin: left;
+    width: 100%;
   }
 
   .plain a .mail-icon {

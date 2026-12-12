@@ -202,7 +202,7 @@ import Pendulum from './Pendulum.astro';
     simple.addEventListener('change', refresh);
   }
 
-  // The warp: the card's photo (and the name, drawn into it) stretched by a small WebGL shader,
+  // The warp: the card's photo (the name stays the real text above it) stretched by a small WebGL shader,
   // per pixel, from whichever photo the theme is showing. Nothing at rest; without WebGL the plain
   // photo and name stay.
   //  - Phones: pulled upward as the card scrolls off the top. From partway down the image starts to
@@ -256,7 +256,7 @@ import Pendulum from './Pendulum.astro';
             float s = 0.5 + pull * (3.5 + 2.0 * n2(c.x));
             q.y = depth - zone * (1.0 - exp(-s * t)) / s;
             q.x += 0.025 * t * t * n2(c.x * 1.7 + 2.0);
-            soft = 0.004 * t * t;
+            soft = 0.012 * t * t;
             along = vec2(0.0, 1.0);
           }
 
@@ -308,13 +308,9 @@ import Pendulum from './Pendulum.astro';
         const photo = () =>
           media.querySelector<HTMLImageElement>(document.documentElement.dataset.theme === 'dark' ? '.hero-img-dark' : '.hero-img-light');
 
-        // The name is part of the photo: drawn into the texture exactly where (and how) the page sets
-        // it, so the warp smears the letters with everything else. The real heading stays in place,
-        // transparent, for screen readers and selection. Each letter goes exactly where the page set
-        // it (measured from the text itself, so the font's own kerning is kept; the name stays one
-        // plain run of text, never split into boxes)
-        const big = media.querySelector<HTMLElement>('.hero-big')!;
-        const nameText = big.querySelector('span')?.firstChild as Text | null;
+        // The warp's image: the photo as the card shows it, plus the card's bottom shade. The name is
+        // NOT in it: it stays the real text, over the warp, always the same (a drawn copy rendered
+        // its faked bold differently and the name visibly changed as you scrolled)
         const comp = document.createElement('canvas');
         const cctx = comp.getContext('2d')!;
         let composedFor = '';
@@ -333,37 +329,6 @@ import Pendulum from './Pendulum.astro';
             g.addColorStop(1, 'rgb(0 0 0 / 0)');
             cctx.fillStyle = g;
             cctx.fillRect(0, 0, W, H);
-          }
-          const cs = getComputedStyle(big);
-          // Myflora has one (regular) face and the name is set bold, so the page fakes the bold. A
-          // canvas in Safari fakes it by drawing every glyph twice, offset (the name looked doubled),
-          // so draw the real regular face and thicken it ourselves the way the page does: an outline
-          // of about 1/32 of the size round each glyph
-          const px = parseFloat(cs.fontSize) * k;
-          const fakeBold = parseInt(cs.fontWeight, 10) >= 600;
-          cctx.font = `normal ${px}px ${cs.fontFamily}`;
-          cctx.fillStyle = cs.color;
-          cctx.strokeStyle = cs.color;
-          cctx.lineJoin = 'round';
-          cctx.lineWidth = px / 32;
-          cctx.textAlign = 'left';
-          cctx.textBaseline = 'alphabetic';
-          const m = cctx.measureText('Owen Ritchie');
-          const asc = m.fontBoundingBoxAscent;
-          if (!nameText) return;
-          const box = media.getBoundingClientRect();
-          const range = document.createRange();
-          const str = nameText.data;
-          for (let i = 0; i < str.length; i++) {
-            if (!str[i].trim()) continue;
-            range.setStart(nameText, i);
-            range.setEnd(nameText, i + 1);
-            const lr = range.getBoundingClientRect();
-            // A text range's box is the font's content area: the baseline sits its ascent below the top
-            const gx = (lr.left - box.left) * k;
-            const gy = (lr.top - box.top) * k + asc;
-            cctx.fillText(str[i], gx, gy);
-            if (fakeBold) cctx.strokeText(str[i], gx, gy);
           }
         };
 
@@ -404,7 +369,7 @@ import Pendulum from './Pendulum.astro';
             stretch.style.width = `${fw * 100}%`;
             stretch.style.height = `${fh * 100}%`;
           }
-          const key = `${img.currentSrc}|${cardW}x${cardH}|${big.style.fontSize}|${document.documentElement.dataset.theme}`;
+          const key = `${img.currentSrc}|${cardW}x${cardH}|${document.documentElement.dataset.theme}`;
           if (composedFor !== key) {
             compose(img, cardW, cardH, k);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, comp);
@@ -421,12 +386,10 @@ import Pendulum from './Pendulum.astro';
               pull = Math.min(1, cut / 0.5);
             }
           }
-          // At rest the real card shows (its own photo and its own text, exactly as the page sets
-          // them); the warp only takes over while it's actually stretching
-          const warping = pull > 0.001;
-          media.classList.toggle('gl-name', warping);
-          stretch.style.visibility = warping ? '' : 'hidden';
-          if (!warping) return;
+          // On phones the warp always carries the photo (nothing swaps as you start scrolling); the
+          // name is always the real text, over it, so it never changes
+          media.classList.add('gl-name');
+          stretch.style.visibility = '';
           gl.uniform1f(uCut, cut);
           gl.uniform1f(uPull, pull);
           gl.uniform1f(uAspect, cw / chh);
@@ -448,9 +411,6 @@ import Pendulum from './Pendulum.astro';
         phone.addEventListener('change', schedule);
         media.querySelectorAll('img').forEach((img) => img.addEventListener('load', reset));
         new MutationObserver(reset).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-        // The name's size is fitted by script and its face loads late: recompose when either lands
-        new MutationObserver(reset).observe(big, { attributes: true, attributeFilter: ['style'] });
-        document.fonts.ready.then(reset);
         schedule();
       }
     }
@@ -647,16 +607,9 @@ import Pendulum from './Pendulum.astro';
     }
   }
 
-  /* With the warp running: the name is drawn inside the photo (so it smears with it); the
-     real heading stays where it is, invisible, for screen readers and selection */
-  .hero-media.gl-name .hero-big {
-    /* opacity, not a transparent text fill: iPhone Safari kept painting the text through
-       -webkit-text-fill-color and the name showed twice while scrolling. Still read by screen readers */
-    opacity: 0;
-  }
-
-  /* ...and the bottom shade is drawn in there too, under the name. The warp draws the photo itself,
-     so the card's own photos step aside; the card still clips everything to its rounded corners */
+  /* With the warp running (phones): it draws the photo and the bottom shade itself, so the card's
+     own photos and shade step aside; the name stays the real text above it, and the card still
+     clips everything to its rounded corners */
   .hero-media.gl-name::after {
     display: none;
   }
@@ -669,8 +622,8 @@ import Pendulum from './Pendulum.astro';
     border-radius: inherit;
   }
 
-  /* The warp (phones only: the photo pulled upward as the card leaves): over the photo, carrying the
-     name, which it draws itself */
+  /* The warp (phones only: the photo pulled upward as the card leaves): in place of the photo, under
+     the name */
   .hero-stretch {
     display: none;
     border-radius: inherit;
