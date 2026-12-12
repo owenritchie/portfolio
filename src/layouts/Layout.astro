@@ -180,7 +180,10 @@ const { title } = Astro.props;
     --accent-2: oklch(0.74 0.07 60);
     --green: oklch(0.915 0.042 140);
 
-    --dash-width: 1.5px;
+    /* 1px, not 1.5px: Chrome already snapped 1.5px dashed borders down to 1px (3px dashes), but
+       Safari kept 1.5px and sizes dashes and gaps at 3x the width, so on iPhones the dashes came out
+       ~4.5px, visibly chunkier. At 1px both engines draw ~3px dashes */
+    --dash-width: 1px;
     --dash-color: oklch(0.74 0.05 145);
 
     --heading-ink: oklch(0.27 0.05 150);
