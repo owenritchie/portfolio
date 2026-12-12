@@ -256,7 +256,7 @@ import Pendulum from './Pendulum.astro';
             float s = 0.5 + pull * (3.5 + 2.0 * n2(c.x));
             q.y = depth - zone * (1.0 - exp(-s * t)) / s;
             q.x += 0.025 * t * t * n2(c.x * 1.7 + 2.0);
-            soft = 0.012 * t * t;
+            soft = 0.004 * t * t;
             along = vec2(0.0, 1.0);
           }
 
@@ -335,8 +335,17 @@ import Pendulum from './Pendulum.astro';
             cctx.fillRect(0, 0, W, H);
           }
           const cs = getComputedStyle(big);
-          cctx.font = `${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`;
+          // Myflora has one (regular) face and the name is set bold, so the page fakes the bold. A
+          // canvas in Safari fakes it by drawing every glyph twice, offset (the name looked doubled),
+          // so draw the real regular face and thicken it ourselves the way the page does: an outline
+          // of about 1/32 of the size round each glyph
+          const px = parseFloat(cs.fontSize) * k;
+          const fakeBold = parseInt(cs.fontWeight, 10) >= 600;
+          cctx.font = `normal ${px}px ${cs.fontFamily}`;
           cctx.fillStyle = cs.color;
+          cctx.strokeStyle = cs.color;
+          cctx.lineJoin = 'round';
+          cctx.lineWidth = px / 32;
           cctx.textAlign = 'left';
           cctx.textBaseline = 'alphabetic';
           const m = cctx.measureText('Owen Ritchie');
@@ -351,7 +360,10 @@ import Pendulum from './Pendulum.astro';
             range.setEnd(nameText, i + 1);
             const lr = range.getBoundingClientRect();
             // A text range's box is the font's content area: the baseline sits its ascent below the top
-            cctx.fillText(str[i], (lr.left - box.left) * k, (lr.top - box.top) * k + asc);
+            const gx = (lr.left - box.left) * k;
+            const gy = (lr.top - box.top) * k + asc;
+            cctx.fillText(str[i], gx, gy);
+            if (fakeBold) cctx.strokeText(str[i], gx, gy);
           }
         };
 
@@ -493,6 +505,10 @@ import Pendulum from './Pendulum.astro';
     z-index: 1;
     pointer-events: none;
     background: linear-gradient(to top, rgb(0 0 0 / 0.35), transparent 45%);
+    /* Every layer in the card carries the card's corners itself: iOS Safari stops clipping a
+       rounded card's children once it holds a GPU layer (the warp), and the shade's square bottom
+       corners showed */
+    border-radius: inherit;
   }
 
   :global([data-theme="dark"]) .hero-media::after {
@@ -506,6 +522,7 @@ import Pendulum from './Pendulum.astro';
     height: 100%;
     object-fit: cover;
     display: block;
+    border-radius: inherit;
   }
 
   .hero-img-dark {
@@ -633,7 +650,9 @@ import Pendulum from './Pendulum.astro';
   /* With the warp running: the name is drawn inside the photo (so it smears with it); the
      real heading stays where it is, invisible, for screen readers and selection */
   .hero-media.gl-name .hero-big {
-    -webkit-text-fill-color: transparent;
+    /* opacity, not a transparent text fill: iPhone Safari kept painting the text through
+       -webkit-text-fill-color and the name showed twice while scrolling. Still read by screen readers */
+    opacity: 0;
   }
 
   /* ...and the bottom shade is drawn in there too, under the name. The warp draws the photo itself,
@@ -654,6 +673,7 @@ import Pendulum from './Pendulum.astro';
      name, which it draws itself */
   .hero-stretch {
     display: none;
+    border-radius: inherit;
     position: absolute;
     left: 0;
     top: 0;
