@@ -28,7 +28,7 @@ import Pendulum from './Pendulum.astro';
         alt="Stone staircase climbing a Mayan pyramid at dusk"
         fetchpriority="high"
       />
-      <h1 class="hero-big" aria-label="Owen Ritchie"><span aria-hidden="true">{Array.from('Owen Ritchie').map((c) => <span class="hb-ch">{c === ' ' ? '\u00a0' : c}</span>)}</span></h1>
+      <h1 class="hero-big"><span>Owen Ritchie</span></h1>
       {/* Phones: the photo's top is pulled up into uneven streaks (drawn by the script below) */}
       <canvas class="hero-stretch" aria-hidden="true"></canvas>
       <span class="hero-shine" aria-hidden="true"></span>
@@ -213,7 +213,7 @@ import Pendulum from './Pendulum.astro';
     const media = document.querySelector<HTMLElement>('.hero-media');
     const phone = matchMedia('(max-width: 680px) and (orientation: portrait)');
     const still = matchMedia('(prefers-reduced-motion: reduce)');
-    const gl = stretch?.getContext('webgl', { premultipliedAlpha: false, antialias: false });
+    const gl = stretch?.getContext('webgl', { antialias: false });
     if (stretch && media && gl) {
       const VS = `attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5); gl_Position = vec4(p, 0.0, 1.0); }`;
       const FS = `
@@ -267,7 +267,9 @@ import Pendulum from './Pendulum.astro';
           } else {
             col = at(q);
           }
-          gl_FragColor = vec4(col.rgb, col.a * alpha * inCard);
+          // Premultiplied, as the page composites it: fully clear outside the card's rounded corners
+          float a = col.a * alpha * inCard;
+          gl_FragColor = vec4(col.rgb * a, a);
         }`;
       const sh = (type: number, src: string) => {
         const o = gl.createShader(type)!;
@@ -308,10 +310,11 @@ import Pendulum from './Pendulum.astro';
 
         // The name is part of the photo: drawn into the texture exactly where (and how) the page sets
         // it, so the warp smears the letters with everything else. The real heading stays in place,
-        // transparent, for screen readers and selection. Laid out from offsets, not screen rects, so
-        // it holds while the card is leaning and zoomed
+        // transparent, for screen readers and selection. Each letter goes exactly where the page set
+        // it (measured from the text itself, so the font's own kerning is kept; the name stays one
+        // plain run of text, never split into boxes)
         const big = media.querySelector<HTMLElement>('.hero-big')!;
-        const letters = Array.from(media.querySelectorAll<HTMLElement>('.hb-ch'));
+        const nameText = big.querySelector('span')?.firstChild as Text | null;
         const comp = document.createElement('canvas');
         const cctx = comp.getContext('2d')!;
         let composedFor = '';
@@ -338,14 +341,17 @@ import Pendulum from './Pendulum.astro';
           cctx.textBaseline = 'alphabetic';
           const m = cctx.measureText('Owen Ritchie');
           const asc = m.fontBoundingBoxAscent;
-          const desc = m.fontBoundingBoxDescent;
-          for (const el of letters) {
-            const ch = el.textContent === ' ' ? '' : el.textContent ?? '';
-            if (!ch) continue;
-            const x = (big.offsetLeft + el.offsetLeft) * k;
-            const top = (big.offsetTop + el.offsetTop) * k;
-            // An inline-block line is line-height tall with the font's content area centred in it
-            cctx.fillText(ch, x, top + (el.offsetHeight * k - (asc + desc)) / 2 + asc);
+          if (!nameText) return;
+          const box = media.getBoundingClientRect();
+          const range = document.createRange();
+          const str = nameText.data;
+          for (let i = 0; i < str.length; i++) {
+            if (!str[i].trim()) continue;
+            range.setStart(nameText, i);
+            range.setEnd(nameText, i + 1);
+            const lr = range.getBoundingClientRect();
+            // A text range's box is the font's content area: the baseline sits its ascent below the top
+            cctx.fillText(str[i], (lr.left - box.left) * k, (lr.top - box.top) * k + asc);
           }
         };
 
@@ -619,26 +625,16 @@ import Pendulum from './Pendulum.astro';
     }
   }
 
-  /* The name's letters, measured one by one so phones can draw the name into the warped photo */
-  .hb-ch {
-    display: inline-block;
-  }
-
   /* With the warp running: the name is drawn inside the photo (so it smears with it); the
      real heading stays where it is, invisible, for screen readers and selection */
   .hero-media.gl-name .hero-big {
     -webkit-text-fill-color: transparent;
   }
 
-  /* ...and the bottom shade is drawn in there too, under the name. The warp draws the photo (and the
-     card's rounded shape) itself and may spill past the card, so the card stops clipping and its
-     own photos step aside; the glint keeps the card's shape on its own */
+  /* ...and the bottom shade is drawn in there too, under the name. The warp draws the photo itself,
+     so the card's own photos step aside; the card still clips everything to its rounded corners */
   .hero-media.gl-name::after {
     display: none;
-  }
-
-  .hero-media.gl-name {
-    overflow: visible;
   }
 
   .hero-media.gl-name .hero-img {
