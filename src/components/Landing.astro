@@ -397,7 +397,6 @@ import Pendulum from './Pendulum.astro';
             compose(img, cardW, cardH, k);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, comp);
             composedFor = key;
-            media.classList.add('gl-name');
           }
           let cut = 0;
           let pull = 0;
@@ -410,6 +409,12 @@ import Pendulum from './Pendulum.astro';
               pull = Math.min(1, cut / 0.5);
             }
           }
+          // At rest the real card shows (its own photo and its own text, exactly as the page sets
+          // them); the warp only takes over while it's actually stretching
+          const warping = pull > 0.001;
+          media.classList.toggle('gl-name', warping);
+          stretch.style.visibility = warping ? '' : 'hidden';
+          if (!warping) return;
           gl.uniform1f(uCut, cut);
           gl.uniform1f(uPull, pull);
           gl.uniform1f(uAspect, cw / chh);
