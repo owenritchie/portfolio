@@ -9,7 +9,7 @@ const { inline = false } = Astro.props as { inline?: boolean };
       {}
       <svg class="ab-snail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M2 13a6 6 0 1 0 12 0 4 4 0 1 0-8 0 2 2 0 0 0 4 0" /><circle cx="10" cy="13" r="8" /><path d="M2 21h12c4.4 0 8-3.6 8-8V7a2 2 0 1 0-4 0v6" /><path d="m18 3 1.1 2.2" /><path d="m22 3-1.1 2.2" /></svg>
       {}
-      <svg class="ab-feather" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12.67 19a2 2 0 0 0 1.416-.588l6.154-6.172a6 6 0 0 0-8.49-8.49L5.586 9.914A2 2 0 0 0 5 11.328V18a1 1 0 0 0 1 1z" /><path d="M16 8 2 22" /><path d="M17.5 15H9" /></svg>
+      <svg class="ab-stone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M11.264 2.205A4 4 0 0 0 6.42 4.211l-4 8a4 4 0 0 0 1.359 5.117l6 4a4 4 0 0 0 4.438 0l6-4a4 4 0 0 0 1.576-4.592l-2-6a4 4 0 0 0-2.53-2.53z" /><path d="M11.99 22 14 12l7.822 3.184" /><path d="M14 12 8.47 2.302" /></svg>
     </span>
     <span class="ab-text">{Array.from('View My Art').map((c) => <span class="ab-ch">{c === ' ' ? '\u00a0' : c}</span>)}</span>
   </a>
@@ -18,7 +18,7 @@ const { inline = false } = Astro.props as { inline?: boolean };
 <script>
   for (const btn of document.querySelectorAll<HTMLElement>('.art-btn .auto-btn')) {
     const root = document.documentElement;
-    const want = () => (root.dataset.theme === 'dark' ? 'feather' : 'snail');
+    const want = () => (root.dataset.theme === 'dark' ? 'stone' : 'snail');
     btn.dataset.icon = want();
     let target = btn.dataset.icon;
     const icon = btn.querySelector<HTMLElement>('.ab-icon')!;
@@ -143,13 +143,17 @@ const { inline = false } = Astro.props as { inline?: boolean };
   }
 
   :global([data-theme="dark"]) .auto-btn {
-    --ab-ink: oklch(0.98 0.02 70);
-    --ab-a: oklch(0.66 0.24 36 / 0.9);
-    --ab-b: oklch(0.74 0.2 55 / 0.8);
-    --ab-c: oklch(0.56 0.23 28 / 0.75);
-    --ab-glint-1: oklch(0.88 0.17 85 / 0.75);
-    --ab-glint-2: oklch(0.78 0.2 48 / 0.75);
-    --ab-rest: 0.85;
+    --ab-ink: oklch(0.97 0.02 220);
+    --ab-glint-1: oklch(0.96 0.05 210 / 0.85);
+    --ab-glint-2: oklch(0.68 0.25 18 / 0.9);
+    --ab-rest: 0.95;
+  }
+
+  /* Dark: liquid neon on deep navy (public/art-btn/dark-glow.svg): cyan, our violet and a pink-red
+     core as wavy bands bent by turbulence and blurred, so the colours melt into each other. The
+     drift pans across the oversized image */
+  :global([data-theme="dark"]) .ab-glow {
+    background: oklch(0.19 0.05 268) url('/art-btn/dark-glow.svg') 0% 0% / 230% 230% no-repeat;
   }
 
   .auto-btn {
@@ -207,14 +211,14 @@ const { inline = false } = Astro.props as { inline?: boolean };
     transform: scaleX(-1);
   }
 
-  .ab-feather,
+  .ab-stone,
   :global([data-theme="dark"]) .auto-btn:not([data-icon]) .ab-snail,
-  .auto-btn[data-icon="feather"] .ab-snail {
+  .auto-btn[data-icon="stone"] .ab-snail {
     display: none;
   }
 
-  :global([data-theme="dark"]) .auto-btn:not([data-icon]) .ab-feather,
-  .auto-btn[data-icon="feather"] .ab-feather {
+  :global([data-theme="dark"]) .auto-btn:not([data-icon]) .ab-stone,
+  .auto-btn[data-icon="stone"] .ab-stone {
     display: block;
   }
 

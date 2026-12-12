@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" preserveAspectRatio="none">
+  <!-- Dark-mode Art button glow: liquid neon bands (cyan, our violet, a pink-red core) bent by
+       low-frequency turbulence and blurred so every colour melts into the next -->
+  <defs>
+    <filter id="w" x="-30%" y="-40%" width="160%" height="180%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.005 0.012" numOctaves="1" seed="11" result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="75" xChannelSelector="R" yChannelSelector="G" />
+      <feGaussianBlur stdDeviation="13" />
+    </filter>
+  </defs>
+  <rect width="480" height="240" fill="#141a33" />
+  <g filter="url(#w)" fill="none" stroke-linecap="round">
+    <path d="M-40 60 C 60 10, 120 120, 220 70 S 380 10, 520 80" stroke="#a24bc0" stroke-width="64" opacity="0.9" />
+    <path d="M-40 105 C 60 70, 130 150, 230 105 S 380 60, 520 115" stroke="#4fc9e0" stroke-width="26" opacity="0.6" />
+    <path d="M-40 190 C 70 140, 150 230, 250 170 S 400 120, 520 200" stroke="#7d3fbf" stroke-width="58" opacity="0.85" />
+    <path d="M250 165 C 300 135, 350 150, 400 135" stroke="#4fc9e0" stroke-width="54" opacity="0.5" />
+    <path d="M262 160 C 305 138, 345 150, 392 136" stroke="#b44fc4" stroke-width="38" />
+    <path d="M285 152 C 315 140, 345 148, 375 140" stroke="#ff3f6c" stroke-width="20" />
+    <path d="M40 135 C 120 110, 170 165, 230 140" stroke="#3a4fc0" stroke-width="36" opacity="0.6" />
+  </g>
+</svg>
