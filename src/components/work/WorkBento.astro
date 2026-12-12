@@ -139,9 +139,8 @@ const schools = visible.filter((e) => e.kind === 'education').map(shape);
 <style>
   .work {
     position: relative;
-    width: 100vw;
-    margin-left: calc(50% - 50vw);
-    margin-right: calc(50% - 50vw);
+    margin-left: calc(-1 * var(--bleed-l, 2rem));
+    margin-right: calc(-1 * var(--bleed-r, 2rem));
     scroll-margin-top: 1.5rem;
     background: var(--bg);
     border-radius: clamp(28px, 5vw, 52px) clamp(28px, 5vw, 52px) 0 0;

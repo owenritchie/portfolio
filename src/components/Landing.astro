@@ -28,7 +28,9 @@ import Pendulum from './Pendulum.astro';
         alt="Stone staircase climbing a Mayan pyramid at dusk"
         fetchpriority="high"
       />
-      <h1 class="hero-big"><span>Owen Ritchie</span></h1>
+      <h1 class="hero-big" aria-label="Owen Ritchie"><span aria-hidden="true">{Array.from('Owen Ritchie').map((c) => <span class="hb-ch">{c === ' ' ? '\u00a0' : c}</span>)}</span></h1>
+      {/* Phones: the photo's top is pulled up into uneven streaks (drawn by the script below) */}
+      <canvas class="hero-stretch" aria-hidden="true"></canvas>
       <span class="hero-shine" aria-hidden="true"></span>
     </div>
   </div>
@@ -199,6 +201,237 @@ import Pendulum from './Pendulum.astro';
     addEventListener('resize', refresh);
     simple.addEventListener('change', refresh);
   }
+
+  // The warp: the card's photo (and the name, drawn into it) stretched by a small WebGL shader,
+  // per pixel, from whichever photo the theme is showing. Nothing at rest; without WebGL the plain
+  // photo and name stay.
+  //  - Phones: pulled upward as the card scrolls off the top. From partway down the image starts to
+  //    stretch, gently and then faster toward the screen's edge, unevenly across the width, with a
+  //    slight sideways bend, softened as it stretches.
+  {
+    const stretch = document.querySelector<HTMLCanvasElement>('.hero-stretch');
+    const media = document.querySelector<HTMLElement>('.hero-media');
+    const phone = matchMedia('(max-width: 680px) and (orientation: portrait)');
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const gl = stretch?.getContext('webgl', { premultipliedAlpha: false, antialias: false });
+    if (stretch && media && gl) {
+      const VS = `attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5); gl_Position = vec4(p, 0.0, 1.0); }`;
+      const FS = `
+        precision highp float;
+        varying vec2 uv;
+        uniform sampler2D img;
+        uniform float pull;   // phones: 0 at rest -> 1 as the card leaves
+        uniform float cut;    // phones: fraction of the card already above the screen's top edge
+        uniform float aspect; // card width / height
+        uniform vec4 margin;  // how far the canvas reaches past the card (left, top, right, bottom; card units)
+        uniform float radius; // card corner radius / card height
+        uniform float hpx;    // card height in canvas pixels (edge antialiasing)
+        uniform float seed;
+        float wave(float x, float f, float s){ return sin(x * f + seed * s); }
+        float n1(float x){ return 0.5 * wave(x, 5.1, 1.0) + 0.3 * wave(x, 11.7, 1.9) + 0.2 * wave(x, 23.3, 3.1); }
+        float n2(float x){ return 0.55 * wave(x, 3.7, 4.3) + 0.45 * wave(x, 9.2, 5.7); }
+        // Around a circle: whole-number frequencies so it joins up where the angle wraps
+        vec4 at(vec2 q){ return texture2D(img, clamp(q, 0.0, 1.0)); }
+        void main(){
+          // This pixel in card space (0–1 across the card; beyond it in the margins)
+          vec2 c = uv * vec2(1.0 + margin.x + margin.z, 1.0 + margin.y + margin.w) - margin.xy;
+          vec2 q = c;
+          float soft = 0.0;
+          vec2 along = vec2(0.0, 1.0);
+          float alpha = 1.0;
+
+          // The card's own shape (rounded rect), antialiased
+          vec2 sq = vec2(c.x * aspect, c.y);
+          vec2 hb = vec2(aspect, 1.0) * 0.5;
+          vec2 e = abs(sq - hb) - (hb - radius);
+          float sd = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - radius;
+          float inCard = clamp(0.5 - sd * hpx, 0.0, 1.0);
+
+          // Upward pull (phones), hanging off the screen's top edge
+          float zone = pull * (0.42 + 0.1 * n1(c.x));
+          float depth = cut + zone;
+          float d = depth - c.y;
+          if (d > 0.0 && zone > 0.001) {
+            float t = min(1.0, d / zone);
+            float s = 0.5 + pull * (3.5 + 2.0 * n2(c.x));
+            q.y = depth - zone * (1.0 - exp(-s * t)) / s;
+            q.x += 0.025 * t * t * n2(c.x * 1.7 + 2.0);
+            soft = 0.012 * t * t;
+            along = vec2(0.0, 1.0);
+          }
+
+          vec4 col;
+          if (soft > 0.0) {
+            vec2 o = along * soft;
+            col = at(q) * 0.4 + at(q + o) * 0.2 + at(q - o) * 0.2 + at(q + 2.0 * o) * 0.1 + at(q - 2.0 * o) * 0.1;
+          } else {
+            col = at(q);
+          }
+          gl_FragColor = vec4(col.rgb, col.a * alpha * inCard);
+        }`;
+      const sh = (type: number, src: string) => {
+        const o = gl.createShader(type)!;
+        gl.shaderSource(o, src);
+        gl.compileShader(o);
+        return o;
+      };
+      const prog = gl.createProgram()!;
+      gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
+      gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+      gl.linkProgram(prog);
+      if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        gl.useProgram(prog);
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(prog, 'p');
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        const u = (n: string) => gl.getUniformLocation(prog, n);
+        const uPull = u('pull');
+        const uCut = u('cut');
+        const uAspect = u('aspect');
+        const uMargin = u('margin');
+        const uRadius = u('radius');
+        const uHpx = u('hpx');
+        gl.uniform1f(u('seed'), Math.random() * 100);
+        let raf = 0;
+
+        const photo = () =>
+          media.querySelector<HTMLImageElement>(document.documentElement.dataset.theme === 'dark' ? '.hero-img-dark' : '.hero-img-light');
+
+        // The name is part of the photo: drawn into the texture exactly where (and how) the page sets
+        // it, so the warp smears the letters with everything else. The real heading stays in place,
+        // transparent, for screen readers and selection. Laid out from offsets, not screen rects, so
+        // it holds while the card is leaning and zoomed
+        const big = media.querySelector<HTMLElement>('.hero-big')!;
+        const letters = Array.from(media.querySelectorAll<HTMLElement>('.hb-ch'));
+        const comp = document.createElement('canvas');
+        const cctx = comp.getContext('2d')!;
+        let composedFor = '';
+        const compose = (img: HTMLImageElement, W: number, H: number, k: number) => {
+          comp.width = W;
+          comp.height = H;
+          // object-fit: cover, centred
+          const sc = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+          const dw = img.naturalWidth * sc;
+          const dh = img.naturalHeight * sc;
+          cctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+          // The card's bottom shade (light mode), under the name as on the page
+          if (document.documentElement.dataset.theme !== 'dark') {
+            const g = cctx.createLinearGradient(0, H, 0, H * 0.55);
+            g.addColorStop(0, 'rgb(0 0 0 / 0.35)');
+            g.addColorStop(1, 'rgb(0 0 0 / 0)');
+            cctx.fillStyle = g;
+            cctx.fillRect(0, 0, W, H);
+          }
+          const cs = getComputedStyle(big);
+          cctx.font = `${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`;
+          cctx.fillStyle = cs.color;
+          cctx.textAlign = 'left';
+          cctx.textBaseline = 'alphabetic';
+          const m = cctx.measureText('Owen Ritchie');
+          const asc = m.fontBoundingBoxAscent;
+          const desc = m.fontBoundingBoxDescent;
+          for (const el of letters) {
+            const ch = el.textContent === ' ' ? '' : el.textContent ?? '';
+            if (!ch) continue;
+            const x = (big.offsetLeft + el.offsetLeft) * k;
+            const top = (big.offsetTop + el.offsetTop) * k;
+            // An inline-block line is line-height tall with the font's content area centred in it
+            cctx.fillText(ch, x, top + (el.offsetHeight * k - (asc + desc)) / 2 + asc);
+          }
+        };
+
+        const draw = () => {
+          raf = 0;
+          const onPhone = phone.matches;
+          // Phones only: elsewhere the real card (photo, name) is what shows
+          if (!onPhone) {
+            media.classList.remove('gl-name');
+            return;
+          }
+          // Nothing to do while the card's hidden (no WebGL work off screen)
+          if (!media.offsetWidth) return;
+          const img = photo();
+          if (!img || !img.complete || !img.naturalWidth) return;
+          // The card's own size (the canvas could reach past it via margins; nothing uses that now)
+          const cw = media.offsetWidth;
+          const chh = media.offsetHeight;
+          const M = [0, 0, 0, 0];
+          const fw = 1 + M[0] + M[2];
+          const fh = 1 + M[1] + M[3];
+          // Keep the canvas to a sane size on big screens
+          const k = Math.min(Math.min(2, devicePixelRatio || 1), Math.sqrt(7e6 / Math.max(1, cw * fw * chh * fh)));
+          const cardW = Math.round(cw * k);
+          const cardH = Math.round(chh * k);
+          const W = Math.round(cw * fw * k);
+          const H = Math.round(chh * fh * k);
+          if (!W || !H) return;
+          if (stretch.width !== W || stretch.height !== H) {
+            stretch.width = W;
+            stretch.height = H;
+          }
+          const box = `${-M[0] * 100}%|${-M[1] * 100}%|${fw * 100}%|${fh * 100}%`;
+          if (stretch.dataset.box !== box) {
+            stretch.dataset.box = box;
+            stretch.style.left = `${-M[0] * 100}%`;
+            stretch.style.top = `${-M[1] * 100}%`;
+            stretch.style.width = `${fw * 100}%`;
+            stretch.style.height = `${fh * 100}%`;
+          }
+          const key = `${img.currentSrc}|${cardW}x${cardH}|${big.style.fontSize}|${document.documentElement.dataset.theme}`;
+          if (composedFor !== key) {
+            compose(img, cardW, cardH, k);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, comp);
+            composedFor = key;
+            media.classList.add('gl-name');
+          }
+          let cut = 0;
+          let pull = 0;
+          if (!still.matches) {
+            if (onPhone) {
+              // How much of the card is above the screen; the pull is 0 until it starts leaving and
+              // full once ~half of it has gone
+              const r = media.getBoundingClientRect();
+              cut = Math.min(1, Math.max(0, -r.top / r.height));
+              pull = Math.min(1, cut / 0.5);
+            }
+          }
+          gl.uniform1f(uCut, cut);
+          gl.uniform1f(uPull, pull);
+          gl.uniform1f(uAspect, cw / chh);
+          gl.uniform4f(uMargin, M[0], M[1], M[2], M[3]);
+          gl.uniform1f(uRadius, (parseFloat(getComputedStyle(media).borderTopLeftRadius) || 0) / chh);
+          gl.uniform1f(uHpx, cardH);
+          gl.viewport(0, 0, W, H);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        };
+        const schedule = () => {
+          if (!raf) raf = requestAnimationFrame(draw);
+        };
+        const reset = () => {
+          composedFor = '';
+          schedule();
+        };
+        addEventListener('scroll', schedule, { passive: true });
+        addEventListener('resize', schedule);
+        phone.addEventListener('change', schedule);
+        media.querySelectorAll('img').forEach((img) => img.addEventListener('load', reset));
+        new MutationObserver(reset).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+        // The name's size is fitted by script and its face loads late: recompose when either lands
+        new MutationObserver(reset).observe(big, { attributes: true, attributeFilter: ['style'] });
+        document.fonts.ready.then(reset);
+        schedule();
+      }
+    }
+  }
 </script>
 
 <style>
@@ -326,8 +559,8 @@ import Pendulum from './Pendulum.astro';
 
   .runway {
     position: relative;
-    width: 100vw;
-    margin-left: calc(50% - 50vw);
+    margin-left: calc(-1 * var(--bleed-l, 2rem));
+    margin-right: calc(-1 * var(--bleed-r, 2rem));
     overflow: clip;
   }
 
@@ -385,4 +618,53 @@ import Pendulum from './Pendulum.astro';
       border-radius: 0;
     }
   }
+
+  /* The name's letters, measured one by one so phones can draw the name into the warped photo */
+  .hb-ch {
+    display: inline-block;
+  }
+
+  /* With the warp running: the name is drawn inside the photo (so it smears with it); the
+     real heading stays where it is, invisible, for screen readers and selection */
+  .hero-media.gl-name .hero-big {
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* ...and the bottom shade is drawn in there too, under the name. The warp draws the photo (and the
+     card's rounded shape) itself and may spill past the card, so the card stops clipping and its
+     own photos step aside; the glint keeps the card's shape on its own */
+  .hero-media.gl-name::after {
+    display: none;
+  }
+
+  .hero-media.gl-name {
+    overflow: visible;
+  }
+
+  .hero-media.gl-name .hero-img {
+    visibility: hidden;
+  }
+
+  .hero-shine {
+    border-radius: inherit;
+  }
+
+  /* The warp (phones only: the photo pulled upward as the card leaves): over the photo, carrying the
+     name, which it draws itself */
+  .hero-stretch {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  @media (orientation: portrait) and (max-width: 680px) {
+    .hero-stretch {
+      display: block;
+    }
+  }
+
 </style>

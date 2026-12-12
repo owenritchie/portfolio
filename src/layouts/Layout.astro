@@ -322,7 +322,12 @@ const { title } = Astro.props;
   body {
     --pad: 2rem;
     min-height: 100vh;
-    padding: max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) var(--pad) max(var(--pad), env(safe-area-inset-left));
+    /* The page's side padding, also what a full-bleed section pulls back out by (never 100vw: that
+       includes a classic scrollbar, so full-bleed sections came out wider than the page and shoved it
+       sideways by the scrollbar's width) */
+    --bleed-l: max(var(--pad), env(safe-area-inset-left));
+    --bleed-r: max(var(--pad), env(safe-area-inset-right));
+    padding: max(var(--pad), env(safe-area-inset-top)) var(--bleed-r) var(--pad) var(--bleed-l);
     overflow-x: hidden;
     background: var(--bg);
   }

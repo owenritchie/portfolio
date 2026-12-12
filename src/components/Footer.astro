@@ -127,8 +127,10 @@ const year = new Date().getFullYear();
     --band-pad: 2rem;
     display: flow-root;
     position: relative;
-    width: 100vw;
-    margin-left: calc(50% - 50vw);
+    /* Edge to edge: out through the padding of whatever holds it (the page, or the content sheet,
+       which pads by the same amount) */
+    margin-left: calc(-1 * var(--bleed-l, 2rem));
+    margin-right: calc(-1 * var(--bleed-r, 2rem));
     margin-bottom: calc(-1 * var(--band-pad));
     padding: 0 clamp(1.5rem, 5vw, 5rem) calc(var(--band-pad) + env(safe-area-inset-bottom, 0px));
     --band-bg: oklch(0.945 0.02 138);

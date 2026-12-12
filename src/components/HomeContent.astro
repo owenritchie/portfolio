@@ -79,9 +79,10 @@ let projects: Row[] = [];
     position: relative;
     z-index: 260;
     background: var(--bg);
-    width: 100vw;
-    margin-left: calc(50% - 50vw);
-    padding-inline: var(--pad, 2rem);
+    /* Edge to edge: out through the page's side padding (and the same back in) */
+    margin-left: calc(-1 * var(--bleed-l, 2rem));
+    margin-right: calc(-1 * var(--bleed-r, 2rem));
+    padding-inline: var(--bleed-l, 2rem) var(--bleed-r, 2rem);
     border-radius: clamp(18px, 2.4vw, 32px) clamp(18px, 2.4vw, 32px) 0 0;
   }
 
