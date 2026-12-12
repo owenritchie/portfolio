@@ -164,6 +164,8 @@ const { inline = false } = Astro.props as { inline?: boolean };
     color: var(--ab-ink);
     text-decoration: none;
     cursor: pointer;
+    /* iOS flashes a grey rectangle over a tapped link: the pill is its own feedback */
+    -webkit-tap-highlight-color: transparent;
   }
 
   .auto-btn:focus-visible {
@@ -234,6 +236,9 @@ const { inline = false } = Astro.props as { inline?: boolean };
     z-index: -1;
     overflow: hidden;
     border-radius: inherit;
+    /* Safari drops a rounded overflow clip once the layer animates (the drift, the hopping grain)
+       and the glow shows as a rectangle; a clip-path keeps it pill-shaped everywhere */
+    clip-path: inset(0 round 999px);
     pointer-events: none;
     background:
       radial-gradient(55% 90% at 30% 40%, var(--ab-a), transparent 70%),
