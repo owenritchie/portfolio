@@ -36,8 +36,12 @@ const counter = (value: string) => {
   return { prefix: m[1], target: m[2], suffix: m[3], decimals: (m[2].split('.')[1] ?? '').length };
 };
 
+const now = new Date();
+const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
 const shape = (e: Entry) => ({
   ...e,
+  incoming: e.start > thisMonth,
   range: `${fmt(e.start)} — ${fmt(e.end)}`,
   best: (e.stats ?? []).slice(0, 3),
 });
@@ -111,7 +115,7 @@ const schools = visible.filter((e) => e.kind === 'education').map(shape);
               </h3>
               <p class="work-role">{job.role}</p>
             </div>
-            <p class="work-dates">{job.range}</p>
+            <p class="work-dates">{job.range}{job.incoming && " (Incoming)"}</p>
           </header>
           {job.description && <p class="work-desc">{job.description}</p>}
         </div>

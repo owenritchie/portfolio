@@ -2,22 +2,27 @@
 import ArtButton from './ArtButton.astro';
 import Footer from './Footer.astro';
 
-type Row = { name: string; note: string; when?: string; link?: string };
+type Row = { name: string; note: string; when?: string; link?: string; incoming?: boolean };
 let work: Row[] = [];
+let education: Row[] = [];
 let projects: Row[] = [];
 {
   const { readFileSync } = await import('node:fs');
   const { join } = await import('node:path');
   const read = (f: string) => JSON.parse(readFileSync(join(process.cwd(), 'public/config', f), 'utf-8'));
   const year = (ym: string) => (ym === 'present' ? 'now' : ym.slice(0, 4));
-  work = [...(read('timeline.json').entries as { title: string; role: string; start: string; end: string; link?: string }[])]
-    .reverse()
-    .filter((w) => !['Ottawa Senators', 'City of Ottawa'].includes(w.title))
-    .map((w) => {
-      const a = year(w.start);
-      const b = year(w.end);
-      return { name: w.title, note: w.role, when: a === b ? a : `${a}–${b}`, link: w.link };
-    });
+  const entries = [...(read('timeline.json').entries as { title: string; role: string; start: string; end: string; link?: string; kind?: string }[])].reverse();
+  const d = new Date();
+  const thisMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const row = (w: (typeof entries)[number]): Row => {
+    const a = year(w.start);
+    const b = year(w.end);
+    return { name: w.title, note: w.role, when: a === b ? a : `${a}–${b}`, link: w.link, incoming: w.start > thisMonth };
+  };
+  work = entries
+    .filter((w) => w.kind !== 'education' && !['Ottawa Senators', 'City of Ottawa'].includes(w.title))
+    .map(row);
+  education = entries.filter((w) => w.kind === 'education').map(row);
   projects = (read('projects.json') as { title: string; short?: string; subtitle: string; link?: string; hidden?: boolean }[])
     .filter((p) => !p.hidden)
     .map((p) => ({ name: p.short ?? p.title, note: p.subtitle, link: p.link }));
@@ -34,13 +39,36 @@ let projects: Row[] = [];
         <h2>About</h2>
         <ArtButton inline />
       </div>
+      <p>Hey, I'm Owen — a data engineer, scientist &amp; designer currently based in Ottawa, ON.</p>
       <p>
-        Hey, I'm Owen — a data engineer, scientist &amp; designer currently based in Ottawa, ON. I love
-        working on creative and meaningful projects, and spend lots of my free time outside hiking,
-        skiing and playing various sports. I also love the arts, where I'm interested in design
-        philosophy, playing music, and photography (photojournalism, wildlife).
+        I got into data because I love art and math. I've always believed in the space where they
+        overlap and in what can come from designing data-driven systems and research with intention
+        and curiosity.
       </p>
-      <p>Always happy to talk, so feel free to <a href="mailto:owenritchie04@gmail.com">reach out<svg class="mail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 7 8.5 6.5L20.5 7" /></svg></a>!</p>
+      <p>
+        Most conversations about the role of data stay limited to what it's seen as useful for.
+        Numbers that spot trends, dashboards that monitor a process, pipelines that keep information
+        moving. I think that view is out of date. Only a fraction of an engineer's time goes into
+        writing code. The rest goes to requirements, testing and deployment. New technology has sped
+        up development itself, so the hard part now is deciding how software and research should look
+        and perform, and what they should accomplish.
+      </p>
+      <p>
+        Engineers have never been more hands off in how they build something new. Building something
+        of quality takes a huge amount of context. At the same time there is more information
+        available to guide those choices than ever before and it only gets muddier with time.
+      </p>
+      <p>
+        That's where I see my role. No matter the form of the work, I think my responsibility is to
+        guide how data gets used, and to do it in a way that's creative, considerate and a little
+        unexpected.
+      </p>
+      <p>
+        Outside of work I spend lots of my free time hiking, skiing and playing various sports. As I
+        mentioned, I love art, where I'm interested in design philosophy, playing music (usually the
+        violin), and photography (photojournalism, wildlife).
+      </p>
+      <p>Always happy to talk, so feel free to <a href="mailto:owenritchie04@gmail.com" data-copy-email><span class="label"><span class="l-a">reach out</span><span class="l-b" aria-hidden="true">email copied</span></span><svg class="mail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g class="i-mail"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 7 8.5 6.5L20.5 7" /></g><path class="i-check" d="m5 12.5 4.5 4.5L19 7.5" /></svg></a>!<span class="sr-only" role="status" aria-live="polite" data-copy-status></span></p>
     </section>
 
     <section id="work">
@@ -50,11 +78,24 @@ let projects: Row[] = [];
           <li>
             <span class="row-name">{w.link ? <a href={w.link} target="_blank" rel="noopener">{w.name}</a> : w.name}</span>
             <span class="row-note">{w.note}</span>
-            <span class="row-when">{w.when}</span>
+            <span class="row-when">{w.when}{w.incoming && " (Incoming)"}</span>
           </li>
         ))}
       </ul>
       <p class="more"><a href="/impact">My Impact<svg class="mail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /><path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" /><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" /><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" /></svg></a></p>
+    </section>
+
+    <section id="education">
+      <h2>Education</h2>
+      <ul>
+        {education.map((e) => (
+          <li>
+            <span class="row-name">{e.link ? <a href={e.link} target="_blank" rel="noopener">{e.name}</a> : e.name}</span>
+            <span class="row-note">{e.note}</span>
+            <span class="row-when">{e.when}</span>
+          </li>
+        ))}
+      </ul>
     </section>
 
     <section id="projects">
@@ -139,7 +180,6 @@ let projects: Row[] = [];
 
   .plain p {
     margin: 0 0 1em;
-    max-width: 40rem;
   }
 
   .plain a {
@@ -189,6 +229,74 @@ let projects: Row[] = [];
     opacity: 1;
   }
 
+  .plain a.is-copied .mail-icon {
+    width: 0.95em;
+    margin-left: 0.3em;
+    opacity: 1;
+  }
+
+  .plain .i-mail,
+  .plain .i-check {
+    transition: opacity 0.4s var(--ease-out);
+  }
+
+  .plain .i-check,
+  .plain a.is-copied .i-mail {
+    opacity: 0;
+  }
+
+  .plain a.is-copied .i-check {
+    opacity: 1;
+  }
+
+  .plain .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .plain a[data-copy-email] {
+    position: relative;
+  }
+
+  /* Both words live in the label: they cross-fade while the label's width eases between them */
+  .plain .label {
+    position: relative;
+    display: inline-block;
+    white-space: nowrap;
+    vertical-align: bottom;
+    transition: width 0.45s var(--ease-out);
+  }
+
+  .plain .l-a,
+  .plain .l-b {
+    display: inline-block;
+    transition:
+      opacity 0.4s var(--ease-out),
+      transform 0.4s var(--ease-out);
+  }
+
+  .plain .l-b {
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+
+  .plain a.is-copied .l-a {
+    opacity: 0;
+    transform: translateY(-0.4em);
+  }
+
+  .plain a.is-copied .l-b {
+    opacity: 1;
+    transform: none;
+  }
+
   .plain ul {
     list-style: none;
     margin: 0;
@@ -235,3 +343,44 @@ let projects: Row[] = [];
   }
 </style>
 
+<script>
+  const link = document.querySelector<HTMLAnchorElement>('[data-copy-email]');
+  const label = link?.querySelector<HTMLElement>('.label');
+  const status = link?.parentElement?.querySelector<HTMLElement>('[data-copy-status]');
+  let timer: number | undefined;
+
+  // Ease the label's width between the two words so the "!" glides instead of jumping
+  const setWidth = (word: string) => {
+    if (!label) return;
+    const from = label.getBoundingClientRect().width;
+    const to = label.querySelector<HTMLElement>(word)!.getBoundingClientRect().width;
+    label.style.width = `${from}px`;
+    label.getBoundingClientRect(); // commit the start width before animating to the end one
+    label.style.width = `${to}px`;
+  };
+
+  label?.addEventListener('transitionend', (e) => {
+    if (e.propertyName === 'width' && !link?.classList.contains('is-copied')) label.style.width = '';
+  });
+
+  link?.addEventListener('click', async (e) => {
+    const email = link.getAttribute('href')?.replace('mailto:', '');
+    if (!email || !navigator.clipboard) return; // no clipboard: fall back to the mailto link
+    e.preventDefault();
+    try {
+      await navigator.clipboard.writeText(email);
+    } catch {
+      window.location.href = link.href;
+      return;
+    }
+    link.classList.add('is-copied');
+    setWidth('.l-b');
+    if (status) status.textContent = 'Email copied';
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      link.classList.remove('is-copied');
+      setWidth('.l-a');
+      if (status) status.textContent = '';
+    }, 2200);
+  });
+</script>
