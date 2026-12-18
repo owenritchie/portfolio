@@ -308,8 +308,9 @@ import Pendulum from './Pendulum.astro';
         const photo = () =>
           media.querySelector<HTMLImageElement>(document.documentElement.dataset.theme === 'dark' ? '.hero-img-dark' : '.hero-img-light');
 
-        // The warp's image: the photo as the card shows it, the card's bottom shade and the name, so
-        // all of it stretches and softens as one. On phones the real name is hidden (one copy only)
+        // The warp's image: the photo as the card shows it, plus the card's bottom shade. The name is
+        // NOT in it: it stays the real text, over the warp, always the same (a drawn copy rendered
+        // its faked bold differently and the name visibly changed as you scrolled)
         const comp = document.createElement('canvas');
         const cctx = comp.getContext('2d')!;
         let composedFor = '';
@@ -328,35 +329,6 @@ import Pendulum from './Pendulum.astro';
             g.addColorStop(1, 'rgb(0 0 0 / 0)');
             cctx.fillStyle = g;
             cctx.fillRect(0, 0, W, H);
-          }
-          // The name, drawn on top with the real text's font, size, spacing and colour, so it is
-          // stretched and softened together with the photo (the real text is hidden meanwhile)
-          const h1 = media.querySelector<HTMLElement>('.hero-big');
-          const word = h1?.firstElementChild as HTMLElement | null;
-          if (h1 && word) {
-            const cs = getComputedStyle(h1);
-            const size = parseFloat(cs.fontSize) * k;
-            const spacing = (parseFloat(cs.letterSpacing) || 0) * k;
-            cctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
-            // The real text is clear while this copy shows, so take its colour from the tokens it uses
-            const root = getComputedStyle(document.documentElement);
-            cctx.fillStyle = root.getPropertyValue(document.documentElement.dataset.theme === 'dark' ? '--heading-ink' : '--bg').trim() || '#fff';
-            cctx.textAlign = 'left';
-            cctx.textBaseline = 'alphabetic';
-            const text = word.textContent ?? '';
-            // An inline box's top is its font's ascent above the baseline
-            const baseline = (h1.offsetTop + word.offsetTop) * k + cctx.measureText(text).fontBoundingBoxAscent;
-            const left = (h1.offsetLeft + word.offsetLeft) * k;
-            if ('letterSpacing' in cctx) {
-              (cctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${spacing}px`;
-              cctx.fillText(text, left, baseline);
-            } else {
-              let x = left;
-              for (const ch of text) {
-                cctx.fillText(ch, x, baseline);
-                x += cctx.measureText(ch).width + spacing;
-              }
-            }
           }
         };
 
@@ -397,7 +369,7 @@ import Pendulum from './Pendulum.astro';
             stretch.style.width = `${fw * 100}%`;
             stretch.style.height = `${fh * 100}%`;
           }
-          const key = `${img.currentSrc}|${cardW}x${cardH}|${document.documentElement.dataset.theme}|${getComputedStyle(media.querySelector('.hero-big')!).fontSize}`;
+          const key = `${img.currentSrc}|${cardW}x${cardH}|${document.documentElement.dataset.theme}`;
           if (composedFor !== key) {
             compose(img, cardW, cardH, k);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, comp);
@@ -414,8 +386,8 @@ import Pendulum from './Pendulum.astro';
               pull = Math.min(1, cut / 0.5);
             }
           }
-          // On phones the warp always carries the photo and the name (nothing swaps as you start
-          // scrolling)
+          // On phones the warp always carries the photo (nothing swaps as you start scrolling); the
+          // name is always the real text, over it, so it never changes
           media.classList.add('gl-name');
           stretch.style.visibility = '';
           gl.uniform1f(uCut, cut);
@@ -439,8 +411,6 @@ import Pendulum from './Pendulum.astro';
         phone.addEventListener('change', schedule);
         media.querySelectorAll('img').forEach((img) => img.addEventListener('load', reset));
         new MutationObserver(reset).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-        document.fonts.ready.then(reset);
-        new ResizeObserver(schedule).observe(media);
         schedule();
       }
     }
@@ -646,10 +616,6 @@ import Pendulum from './Pendulum.astro';
 
   .hero-media.gl-name .hero-img {
     visibility: hidden;
-  }
-
-  .hero-media.gl-name .hero-big {
-    color: transparent;
   }
 
   .hero-shine {
