@@ -91,7 +91,7 @@
     },
     {
       "title": "Global Affairs Canada",
-      "role": "Statistical Analyst Intern",
+      "role": "Data Analytics Intern",
       "start": "2025-01",
       "end": "2025-07",
       "color": "sand",
@@ -168,18 +168,6 @@
           "label": "daily events piped from 3 Google Analytics properties"
         }
       ]
-    },
-    {
-      "title": "University of Ottawa",
-      "role": "Software Engineer (Volunteer)",
-      "start": "2026-09",
-      "end": "2026-12",
-      "color": "blue",
-      "link": "https://www.uottawa.ca/",
-      "logo": "/timeline/uottawa.webp",
-      "cardColor": "#8f001a",
-      "logoZoom": 1.4,
-      "hidden": true
     },
     {
       "title": "Kinaxis",
