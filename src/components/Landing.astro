@@ -29,7 +29,7 @@ import Pendulum from './Pendulum.astro';
         fetchpriority="high"
       />
       <h1 class="hero-big"><span>Owen Ritchie</span></h1>
-      {/* Phones: the photo's top is pulled up into uneven streaks (drawn by the script below) */}
+
       <canvas class="hero-stretch" aria-hidden="true"></canvas>
       <span class="hero-shine" aria-hidden="true"></span>
     </div>
@@ -135,6 +135,31 @@ import Pendulum from './Pendulum.astro';
       runway.style.height = simple.matches ? '' : `${portalHero.offsetHeight + RUN()}px`;
       homeEl.style.marginTop = simple.matches ? '' : `${-OVER()}px`;
     };
+
+    const nameSpan = nameEl;
+    const word = nameSpan.textContent ?? '';
+    nameSpan.setAttribute('aria-label', word);
+    nameSpan.textContent = '';
+    const letters = [...word].map((c) => {
+      const el = document.createElement('span');
+      el.className = 'ch';
+      el.setAttribute('aria-hidden', 'true');
+      el.textContent = c === ' ' ? '\u00a0' : c;
+      nameSpan.appendChild(el);
+      return el;
+    });
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const rise = () => {
+      const r = cardMedia.getBoundingClientRect();
+      const on = simple.matches && !still.matches;
+      const s = on ? clamp((scrollY - 10) / (r.height * 0.8)) : 0;
+      const n = letters.length;
+      letters.forEach((el, i) => {
+        const t = clamp(s * 1.7 - (i / n) * 0.7);
+        el.style.transform = t ? `translateY(${(-t * r.height * 0.75).toFixed(1)}px)` : '';
+        el.style.opacity = t ? (1 - t * 0.9).toFixed(3) : '';
+      });
+    };
     const flatten = () => {
       portalHero.style.transform = '';
       tilt.style.transform = '';
@@ -177,6 +202,7 @@ import Pendulum from './Pendulum.astro';
       }
       sync();
       if (!simple.matches) render(p);
+      rise();
       syncCardGone();
       if (t - quietSince < 250) raf = requestAnimationFrame(loop);
       else raf = 0;
@@ -191,6 +217,7 @@ import Pendulum from './Pendulum.astro';
       sync();
       if (simple.matches) flatten();
       else render(p);
+      rise();
       syncCardGone();
     };
     measure();
@@ -202,12 +229,6 @@ import Pendulum from './Pendulum.astro';
     simple.addEventListener('change', refresh);
   }
 
-  // The warp: the card's photo (the name stays the real text above it) stretched by a small WebGL shader,
-  // per pixel, from whichever photo the theme is showing. Nothing at rest; without WebGL the plain
-  // photo and name stay.
-  //  - Phones: pulled upward as the card scrolls off the top. From partway down the image starts to
-  //    stretch, gently and then faster toward the screen's edge, unevenly across the width, with a
-  //    slight sideways bend, softened as it stretches.
   {
     const stretch = document.querySelector<HTMLCanvasElement>('.hero-stretch');
     const media = document.querySelector<HTMLElement>('.hero-media');
@@ -220,34 +241,30 @@ import Pendulum from './Pendulum.astro';
         precision highp float;
         varying vec2 uv;
         uniform sampler2D img;
-        uniform float pull;   // phones: 0 at rest -> 1 as the card leaves
-        uniform float cut;    // phones: fraction of the card already above the screen's top edge
-        uniform float aspect; // card width / height
-        uniform vec4 margin;  // how far the canvas reaches past the card (left, top, right, bottom; card units)
-        uniform float radius; // card corner radius / card height
-        uniform float hpx;    // card height in canvas pixels (edge antialiasing)
+        uniform float pull;
+        uniform float cut;
+        uniform float aspect;
+        uniform vec4 margin;
+        uniform float radius;
+        uniform float hpx;
         uniform float seed;
         float wave(float x, float f, float s){ return sin(x * f + seed * s); }
         float n1(float x){ return 0.5 * wave(x, 5.1, 1.0) + 0.3 * wave(x, 11.7, 1.9) + 0.2 * wave(x, 23.3, 3.1); }
         float n2(float x){ return 0.55 * wave(x, 3.7, 4.3) + 0.45 * wave(x, 9.2, 5.7); }
-        // Around a circle: whole-number frequencies so it joins up where the angle wraps
         vec4 at(vec2 q){ return texture2D(img, clamp(q, 0.0, 1.0)); }
         void main(){
-          // This pixel in card space (0–1 across the card; beyond it in the margins)
           vec2 c = uv * vec2(1.0 + margin.x + margin.z, 1.0 + margin.y + margin.w) - margin.xy;
           vec2 q = c;
           float soft = 0.0;
           vec2 along = vec2(0.0, 1.0);
           float alpha = 1.0;
 
-          // The card's own shape (rounded rect), antialiased
           vec2 sq = vec2(c.x * aspect, c.y);
           vec2 hb = vec2(aspect, 1.0) * 0.5;
           vec2 e = abs(sq - hb) - (hb - radius);
           float sd = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - radius;
           float inCard = clamp(0.5 - sd * hpx, 0.0, 1.0);
 
-          // Upward pull (phones), hanging off the screen's top edge
           float zone = pull * (0.42 + 0.1 * n1(c.x));
           float depth = cut + zone;
           float d = depth - c.y;
@@ -267,7 +284,6 @@ import Pendulum from './Pendulum.astro';
           } else {
             col = at(q);
           }
-          // Premultiplied, as the page composites it: fully clear outside the card's rounded corners
           float a = col.a * alpha * inCard;
           gl_FragColor = vec4(col.rgb * a, a);
         }`;
@@ -308,21 +324,18 @@ import Pendulum from './Pendulum.astro';
         const photo = () =>
           media.querySelector<HTMLImageElement>(document.documentElement.dataset.theme === 'dark' ? '.hero-img-dark' : '.hero-img-light');
 
-        // The warp's image: the photo as the card shows it, plus the card's bottom shade. The name is
-        // NOT in it: it stays the real text, over the warp, always the same (a drawn copy rendered
-        // its faked bold differently and the name visibly changed as you scrolled)
         const comp = document.createElement('canvas');
         const cctx = comp.getContext('2d')!;
         let composedFor = '';
         const compose = (img: HTMLImageElement, W: number, H: number, k: number) => {
           comp.width = W;
           comp.height = H;
-          // object-fit: cover, centred
+
           const sc = Math.max(W / img.naturalWidth, H / img.naturalHeight);
           const dw = img.naturalWidth * sc;
           const dh = img.naturalHeight * sc;
           cctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
-          // The card's bottom shade (light mode), under the name as on the page
+
           if (document.documentElement.dataset.theme !== 'dark') {
             const g = cctx.createLinearGradient(0, H, 0, H * 0.55);
             g.addColorStop(0, 'rgb(0 0 0 / 0.35)');
@@ -335,22 +348,22 @@ import Pendulum from './Pendulum.astro';
         const draw = () => {
           raf = 0;
           const onPhone = phone.matches;
-          // Phones only: elsewhere the real card (photo, name) is what shows
+
           if (!onPhone) {
             media.classList.remove('gl-name');
             return;
           }
-          // Nothing to do while the card's hidden (no WebGL work off screen)
+
           if (!media.offsetWidth) return;
           const img = photo();
           if (!img || !img.complete || !img.naturalWidth) return;
-          // The card's own size (the canvas could reach past it via margins; nothing uses that now)
+
           const cw = media.offsetWidth;
           const chh = media.offsetHeight;
           const M = [0, 0, 0, 0];
           const fw = 1 + M[0] + M[2];
           const fh = 1 + M[1] + M[3];
-          // Keep the canvas to a sane size on big screens
+
           const k = Math.min(Math.min(2, devicePixelRatio || 1), Math.sqrt(7e6 / Math.max(1, cw * fw * chh * fh)));
           const cardW = Math.round(cw * k);
           const cardH = Math.round(chh * k);
@@ -379,15 +392,13 @@ import Pendulum from './Pendulum.astro';
           let pull = 0;
           if (!still.matches) {
             if (onPhone) {
-              // How much of the card is above the screen; the pull is 0 until it starts leaving and
-              // full once ~half of it has gone
+
               const r = media.getBoundingClientRect();
               cut = Math.min(1, Math.max(0, -r.top / r.height));
               pull = Math.min(1, cut / 0.5);
             }
           }
-          // On phones the warp always carries the photo (nothing swaps as you start scrolling); the
-          // name is always the real text, over it, so it never changes
+
           media.classList.add('gl-name');
           stretch.style.visibility = '';
           gl.uniform1f(uCut, cut);
@@ -465,9 +476,7 @@ import Pendulum from './Pendulum.astro';
     z-index: 1;
     pointer-events: none;
     background: linear-gradient(to top, rgb(0 0 0 / 0.35), transparent 45%);
-    /* Every layer in the card carries the card's corners itself: iOS Safari stops clipping a
-       rounded card's children once it holds a GPU layer (the warp), and the shade's square bottom
-       corners showed */
+
     border-radius: inherit;
   }
 
@@ -496,6 +505,8 @@ import Pendulum from './Pendulum.astro';
   :global([data-theme="dark"]) .hero-img-dark {
     display: block;
   }
+
+  .hero-big :global(.ch) { display: inline-block; will-change: transform; }
 
   .hero-big {
     position: absolute;
@@ -531,7 +542,6 @@ import Pendulum from './Pendulum.astro';
     background-position: 120% 0, 0 0;
     mix-blend-mode: soft-light;
   }
-
 
   .hero.is-portal .hero-tilt {
     animation: none;
@@ -607,9 +617,6 @@ import Pendulum from './Pendulum.astro';
     }
   }
 
-  /* With the warp running (phones): it draws the photo and the bottom shade itself, so the card's
-     own photos and shade step aside; the name stays the real text above it, and the card still
-     clips everything to its rounded corners */
   .hero-media.gl-name::after {
     display: none;
   }
@@ -622,8 +629,6 @@ import Pendulum from './Pendulum.astro';
     border-radius: inherit;
   }
 
-  /* The warp (phones only: the photo pulled upward as the card leaves): in place of the photo, under
-     the name */
   .hero-stretch {
     display: none;
     border-radius: inherit;

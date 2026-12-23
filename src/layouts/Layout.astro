@@ -33,7 +33,7 @@ const { title } = Astro.props;
         };
         var stored = null;
         try { stored = localStorage.getItem('theme'); } catch (e) {}
-        // Light by default; dark only once someone has chosen it
+
         apply(stored === 'dark' ? 'dark' : 'light');
         window.toggleTheme = function () {
           var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -156,9 +156,7 @@ const { title } = Astro.props;
 </html>
 
 <style is:global>
-  /* Hover on any text link (the View My Art button and the round icon buttons and the email and My Impact links aside, which have their own hovers): a small mark spins out from behind the word
-     and springs to size, sitting up in the corner like an asterisk. In light the word turns sakura; in dark it keeps its colour (the footer links are the exception). In dark the mark is the same colour as the link's text. Light: a pink pinwheel. Dark: a lilac star
-     that flashes as it lands */
+
   a:not(.auto-btn):not(.ib):not([data-no-mark]):not([role="button"]):not([class*="btn"]):not([class*="button"]) {
     --mark: var(--highlight);
     position: relative;
@@ -191,7 +189,7 @@ const { title } = Astro.props;
   }
 
   @media (hover: hover) {
-    /* Light: the word turns sakura on hover. (Dark leaves the word alone, apart from the footer links) */
+
     :root:not([data-theme="dark"]) a:not(.auto-btn):not(.ib):not([data-no-mark]):not([role="button"]):not([class*="btn"]):not([class*="button"]):hover {
       color: var(--highlight);
     }
@@ -220,6 +218,14 @@ const { title } = Astro.props;
     unicode-range: U+0-2F, U+3A-10FFFF;
   }
 
+  @font-face {
+    font-family: "Instrument Sans";
+    src: url("/fonts/InstrumentSans.woff2") format("woff2");
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+  }
+
   * {
     margin: 0;
     padding: 0;
@@ -233,19 +239,17 @@ const { title } = Astro.props;
     --text: oklch(0.27 0.045 150);
     --text-muted: oklch(0.43 0.045 150);
     --accent: oklch(0.8 0.1 355);
-    /* The sakura accent, deepened so it reads as text and as a small mark */
+
     --highlight: color-mix(in oklab, var(--accent) 78%, black);
     --accent-2: oklch(0.74 0.07 60);
     --green: oklch(0.915 0.042 140);
 
-    /* 1px, not 1.5px: Chrome already snapped 1.5px dashed borders down to 1px (3px dashes), but
-       Safari kept 1.5px and sizes dashes and gaps at 3x the width, so on iPhones the dashes came out
-       ~4.5px, visibly chunkier. At 1px both engines draw ~3px dashes */
     --dash-width: 1px;
     --dash-color: oklch(0.74 0.05 145);
 
     --heading-ink: oklch(0.27 0.05 150);
     --heading-font: 'Myflora', serif;
+    --name-font: 'Instrument Sans', 'Inter', system-ui, sans-serif;
 
     --light-icon: oklch(0.45 0.09 295);
     --light-shine-ink: #fff;
@@ -263,7 +267,7 @@ const { title } = Astro.props;
 
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --dur-base: 0.25s;
-    /* One length for every text-link hover (colour, mark, icon) */
+
     --hover-dur: 0.22s;
     --dur-slow: 0.5s;
   }
@@ -283,7 +287,9 @@ const { title } = Astro.props;
     --border: oklch(0.5 0.05 282);
     --text: oklch(0.95 0.015 288);
     --text-muted: oklch(0.72 0.06 286);
-    --accent: oklch(0.67 0.23 38);
+
+    --accent: oklch(0.7 0.12 295);
+    --highlight: oklch(0.82 0.08 300);
     --accent-2: oklch(0.62 0.2 268);
     --green: color-mix(in oklch, var(--card) 82%, var(--accent) 18%);
 
@@ -356,7 +362,6 @@ const { title } = Astro.props;
     color: var(--text);
   }
 
-  /* Dark: the lilac of the footer ink and the dark button, not the orange-red accent */
   [data-theme="dark"] ::selection {
     background: oklch(0.82 0.1 305);
     color: var(--bg);
@@ -376,7 +381,6 @@ const { title } = Astro.props;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* No rubber-band past the footer (it reveals the canvas); pull-to-refresh at the top stays */
   html.at-end {
     overscroll-behavior-y: none;
   }
@@ -384,9 +388,7 @@ const { title } = Astro.props;
   body {
     --pad: 2rem;
     min-height: 100vh;
-    /* The page's side padding, also what a full-bleed section pulls back out by (never 100vw: that
-       includes a classic scrollbar, so full-bleed sections came out wider than the page and shoved it
-       sideways by the scrollbar's width) */
+
     --bleed-l: max(var(--pad), env(safe-area-inset-left));
     --bleed-r: max(var(--pad), env(safe-area-inset-right));
     padding: max(var(--pad), env(safe-area-inset-top)) var(--bleed-r) var(--pad) var(--bleed-l);

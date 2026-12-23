@@ -1,40 +1,48 @@
 ---
 import ArtButton from './ArtButton.astro';
 import Footer from './Footer.astro';
+import ProjectShowcase from './ProjectShowcase.astro';
 
-type Row = { name: string; note: string; when?: string; link?: string; incoming?: boolean };
+type Row = { name: string; note: string; when?: string; link?: string; incoming?: boolean; logo?: string; zoom?: number; fit?: string; site?: string };
 let work: Row[] = [];
 let education: Row[] = [];
-let projects: Row[] = [];
 {
   const { readFileSync } = await import('node:fs');
   const { join } = await import('node:path');
   const read = (f: string) => JSON.parse(readFileSync(join(process.cwd(), 'public/config', f), 'utf-8'));
   const year = (ym: string) => (ym === 'present' ? 'now' : ym.slice(0, 4));
-  const entries = [...(read('timeline.json').entries as { title: string; role: string; start: string; end: string; link?: string; kind?: string }[])].reverse();
+  const entries = [...(read('timeline.json').entries as { title: string; role: string; start: string; end: string; link?: string; kind?: string; logo?: string; logoZoom?: number; logoFit?: string }[])].reverse();
   const d = new Date();
   const thisMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   const row = (w: (typeof entries)[number]): Row => {
     const a = year(w.start);
     const b = year(w.end);
-    return { name: w.title, note: w.role, when: a === b ? a : `${a}–${b}`, link: w.link, incoming: w.start > thisMonth };
+    return { name: w.title, note: w.role, when: a === b ? a : `${a}–${b}`, link: w.link, incoming: w.start > thisMonth, logo: w.logo, zoom: w.logoZoom, fit: w.logoFit, site: w.link ? new URL(w.link).hostname.split('.').slice(-2).join('.') : undefined };
   };
   work = entries
     .filter((w) => w.kind !== 'education' && !['Ottawa Senators', 'City of Ottawa'].includes(w.title))
     .map(row);
   education = entries.filter((w) => w.kind === 'education').map(row);
-  projects = (read('projects.json') as { title: string; short?: string; subtitle: string; link?: string; hidden?: boolean }[])
-    .filter((p) => !p.hidden)
-    .map((p) => ({ name: p.short ?? p.title, note: p.subtitle, link: p.link }));
 }
 ---
 
 <ArtButton />
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="logo-duo" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values="0.33 0.5 0.17 0 0  0.33 0.5 0.17 0 0  0.33 0.5 0.17 0 0  0 0 0 1 0" />
+    <feComponentTransfer>
+      <feFuncR type="table" tableValues="0.07 0.74" />
+      <feFuncG type="table" tableValues="0.065 0.69" />
+      <feFuncB type="table" tableValues="0.17 0.92" />
+    </feComponentTransfer>
+  </filter>
+</svg>
+
 <section class="home-content" id="home">
   <article class="plain">
     <section id="about">
-      {/* On phones the Art button sits in this row, opposite the heading */}
+
       <div class="about-head">
         <h2>About</h2>
         <ArtButton inline />
@@ -53,9 +61,9 @@ let projects: Row[] = [];
       <ul>
         {work.map((w) => (
           <li>
-            <span class="row-name">{w.link ? <a href={w.link} target="_blank" rel="noopener">{w.name}</a> : w.name}</span>
+            <span class="row-name">{w.logo && <span class="row-logo"><img src={w.logo} alt="" width="48" height="48" loading="lazy" style={[w.fit ? `object-fit:${w.fit}` : '', w.zoom ? `transform:scale(${w.zoom})` : ''].filter(Boolean).join(';') || undefined} /></span>}<span class="row-title">{w.link ? <a href={w.link} target="_blank" rel="noopener" data-no-mark>{w.name}</a> : w.name}</span></span>
             <span class="row-note">{w.note}</span>
-            <span class="row-when">{w.when}{w.incoming && " (Incoming)"}</span>
+            <span class="row-when"><span class="w1">{w.when}{w.incoming && " (Incoming)"}</span>{w.site && <span class="w2" aria-hidden="true">{w.site}<i class="go"></i></span>}</span>
           </li>
         ))}
       </ul>
@@ -67,9 +75,9 @@ let projects: Row[] = [];
       <ul>
         {education.map((e) => (
           <li>
-            <span class="row-name">{e.link ? <a href={e.link} target="_blank" rel="noopener">{e.name}</a> : e.name}</span>
+            <span class="row-name">{e.logo && <span class="row-logo"><img src={e.logo} alt="" width="48" height="48" loading="lazy" style={[e.fit ? `object-fit:${e.fit}` : '', e.zoom ? `transform:scale(${e.zoom})` : ''].filter(Boolean).join(';') || undefined} /></span>}<span class="row-title">{e.link ? <a href={e.link} target="_blank" rel="noopener" data-no-mark>{e.name}</a> : e.name}</span></span>
             <span class="row-note">{e.note}</span>
-            <span class="row-when">{e.when}</span>
+            <span class="row-when"><span class="w1">{e.when}</span>{e.site && <span class="w2" aria-hidden="true">{e.site}<i class="go"></i></span>}</span>
           </li>
         ))}
       </ul>
@@ -77,14 +85,7 @@ let projects: Row[] = [];
 
     <section id="projects">
       <h2>Projects</h2>
-      <ul>
-        {projects.map((p) => (
-          <li>
-            <span class="row-name">{p.link ? <a href={p.link} target="_blank" rel="noopener">{p.name}</a> : p.name}</span>
-            <span class="row-note">{p.note}</span>
-          </li>
-        ))}
-      </ul>
+      <ProjectShowcase />
     </section>
 
   </article>
@@ -92,12 +93,23 @@ let projects: Row[] = [];
   <Footer rounded flush />
 </section>
 
+<script>
+  document.querySelectorAll<HTMLElement>('.plain li').forEach((li) => {
+    const name = li.querySelector('.row-name');
+    if (!name) return;
+    name.addEventListener('pointerenter', (e) => {
+      if ((e as PointerEvent).pointerType === 'mouse') li.classList.add('on');
+    });
+    li.addEventListener('pointerleave', () => li.classList.remove('on'));
+  });
+</script>
+
 <style>
   .home-content {
     position: relative;
     z-index: 260;
     background: var(--bg);
-    /* Edge to edge: out through the page's side padding (and the same back in) */
+
     margin-left: calc(-1 * var(--bleed-l, 2rem));
     margin-right: calc(-1 * var(--bleed-r, 2rem));
     padding-inline: var(--bleed-l, 2rem) var(--bleed-r, 2rem);
@@ -109,11 +121,12 @@ let projects: Row[] = [];
   }
 
   .plain {
-    max-width: 60rem;
+    max-width: min(84rem, 100%);
     margin: 0 auto;
-    padding: clamp(3.5rem, 8vh, 5rem) 1.5rem 0;
+    padding: clamp(3.5rem, 8vh, 5rem) clamp(1.5rem, 5vw, 4rem) 0;
     color: var(--text-muted);
     line-height: 1.7;
+    font-size: clamp(1rem, 1.25vw, 1.25rem);
   }
 
   @media (orientation: portrait) and (max-width: 680px) {
@@ -134,8 +147,6 @@ let projects: Row[] = [];
     margin-bottom: 0;
   }
 
-  /* Phones, with the Art button beside it: Myflora's letters sit high in their line box, so nudge
-     the word until its middle lines up with the button's middle */
   @media (orientation: portrait) and (max-width: 680px) {
     .plain .about-head h2 {
       translate: 0 3.5px;
@@ -150,7 +161,7 @@ let projects: Row[] = [];
     margin: 0 0 1rem;
     font-family: var(--heading-font);
     font-weight: bold;
-    font-size: clamp(1.8rem, 3vw, 2.2rem);
+    font-size: clamp(1.8rem, 4vw, 3.2rem);
     line-height: 1.1;
     color: var(--heading-ink);
   }
@@ -167,7 +178,7 @@ let projects: Row[] = [];
   }
 
   :global(:root:not([data-theme="dark"])) .plain a {
-    color: oklch(0.56 0.12 60);
+    color: var(--highlight);
     font-weight: 500;
   }
 
@@ -225,7 +236,6 @@ let projects: Row[] = [];
     white-space: nowrap;
   }
 
-  /* "reach out" and "My Impact": the same colour as the sentence around it; they only take colour on hover */
   .plain a[data-copy-email],
   .plain .more a,
   :global(:root:not([data-theme="dark"])) .plain a[data-copy-email],
@@ -235,17 +245,49 @@ let projects: Row[] = [];
     transition: color var(--hover-dur) var(--ease-out);
   }
 
+  .plain a[data-copy-email],
+  .plain .more a {
+    display: inline-block;
+    padding: 0 0.06em 0.14em 0;
+    line-height: 1.35;
+    vertical-align: baseline;
+  }
+
+  .plain a[data-copy-email] {
+    margin-right: 0.05em;
+  }
+
+  .plain a[data-copy-email]::after,
+  .plain .more a::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0.06em;
+    bottom: -1px;
+    height: 3px;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='3' viewBox='0 0 9 3'%3E%3Cline x1='1.2' y1='1.5' x2='5.4' y2='1.5' stroke='black' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") left center / 9px 3px repeat-x;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='3' viewBox='0 0 9 3'%3E%3Cline x1='1.2' y1='1.5' x2='5.4' y2='1.5' stroke='black' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") left center / 9px 3px repeat-x;
+    pointer-events: none;
+  }
+
+  .plain a[data-copy-email] .mail-icon,
+  .plain .more a .mail-icon {
+    display: none;
+  }
+
   @media (hover: hover) {
     .plain a[data-copy-email]:hover,
     .plain .more a:hover,
     :global(:root:not([data-theme="dark"])) .plain a[data-copy-email]:hover,
     :global(:root:not([data-theme="dark"])) .plain .more a:hover {
-      color: oklch(0.56 0.12 60);
+      color: var(--highlight);
+      font-style: italic;
     }
 
     :global([data-theme="dark"]) .plain a[data-copy-email]:hover,
     :global([data-theme="dark"]) .plain .more a:hover {
-      color: oklch(0.86 0.09 200);
+      color: var(--highlight);
     }
   }
 
@@ -253,7 +295,6 @@ let projects: Row[] = [];
     position: relative;
   }
 
-  /* Both words live in the label: they cross-fade while the label's width eases between them */
   .plain .label {
     position: relative;
     display: inline-block;
@@ -296,23 +337,168 @@ let projects: Row[] = [];
 
   .plain li {
     display: grid;
-    grid-template-columns: 13rem 1fr auto;
-    align-items: baseline;
-    gap: 0 1.5rem;
-    padding: 0.4rem 0;
+    grid-template-columns: minmax(15rem, 0.9fr) 1.4fr 11rem;
+    align-items: center;
+    gap: 0 2rem;
+    padding: 0.8rem 0;
   }
 
   .row-name,
   .plain .row-name a {
     color: var(--heading-ink);
+    font-family: var(--name-font);
     font-weight: 600;
+    letter-spacing: -0.02em;
   }
 
-  .row-note {
-    max-width: 40rem;
+  .row-name {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: clamp(1.25rem, 2.1vw, 1.95rem);
+    line-height: 1.15;
+  }
+
+  .row-logo {
+    flex: none;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 0.6rem;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+  }
+
+  .row-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  :global([data-theme="dark"]) .row-logo {
+    background: oklch(0.2 0.05 275);
+  }
+
+  :global([data-theme="dark"]) .row-logo img {
+    filter: url(#logo-duo);
+  }
+
+  .plain li {
+    position: relative;
+    overflow: clip;
+  }
+
+  .plain .row-title a::before {
+    content: '';
+    position: absolute;
+    inset: -1.5rem -80rem;
+  }
+
+  @media (hover: hover) and (min-width: 561px) {
+    .plain li:not(.on) .row-title a::before {
+      display: none;
+    }
+  }
+
+  .plain li {
+    --hl: var(--highlight);
+    margin-inline: -1.2rem;
+    padding-inline: 1.2rem;
+    border-radius: 999px;
+    transition: background-color 0.3s var(--ease-out);
+  }
+
+  :global([data-theme="dark"]) .plain li {
+    --hl: oklch(0.76 0.17 292);
   }
 
   .row-when {
+    position: relative;
+  }
+
+  .plain .w1 {
+    display: block;
+  }
+
+  .plain .w2 {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    white-space: nowrap;
+    color: var(--hl);
+    opacity: 0;
+    transform: translateY(-15%);
+    pointer-events: none;
+  }
+
+  .plain .go {
+    flex: none;
+    width: 1.7rem;
+    height: 1.7rem;
+    background: var(--hl);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22ZM9 7H17V15H15V10.4L8.4 17 7 15.6 13.6 9H9Z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22ZM9 7H17V15H15V10.4L8.4 17 7 15.6 13.6 9H9Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+
+  @media (hover: hover) and (min-width: 561px) {
+    .row-logo,
+    .row-title,
+    .row-note,
+    .plain .w1,
+    .plain .w2 {
+      transition: transform 0.4s var(--ease-out), opacity 0.3s var(--ease-out), color var(--hover-dur) var(--ease-out);
+    }
+
+    .plain li.on,
+    .plain li:focus-within {
+      background: color-mix(in oklab, var(--hl) 15%, var(--bg));
+    }
+
+    .plain li.on .row-title a,
+    .plain li:focus-within .row-title a,
+    .plain li.on .row-note,
+    .plain li.on .w1 {
+      color: var(--hl);
+    }
+
+    .plain li.on .row-logo,
+    .plain li:focus-within .row-logo {
+      transform: translateX(-2.4rem) rotate(-200deg) scale(0.2);
+      opacity: 0;
+    }
+
+    .plain li.on .row-logo + .row-title,
+    .plain li:focus-within .row-logo + .row-title {
+      transform: translateX(-3.4rem);
+    }
+
+    .plain li.on .w1,
+    .plain li:focus-within .w1 {
+      transform: translateY(-35%);
+      opacity: 0;
+    }
+
+    .plain li.on .w2,
+    .plain li:focus-within .w2 {
+      opacity: 1;
+      transform: translateY(-50%);
+    }
+  }
+
+  .row-note {
+    max-width: 44rem;
+  }
+
+  .row-note:last-child {
+    grid-column: 2 / -1;
+    max-width: 52rem;
+  }
+
+  .row-when {
+    text-align: right;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
@@ -321,16 +507,50 @@ let projects: Row[] = [];
     margin: 1rem 0 0;
   }
 
+  @media (max-width: 1000px) {
+    .plain li { grid-template-columns: 17.5rem 1fr auto; gap: 0 1.25rem; }
+    .row-title { white-space: nowrap; }
+    .row-name { font-size: 1.45rem; }
+    .row-note { font-size: 0.98rem; }
+  }
+
   @media (max-width: 560px) {
+    .row-title { white-space: normal; }
     .plain li {
       grid-template-columns: 1fr auto;
       padding: 0.45rem 0;
+      margin-inline: 0;
+      border-radius: 0;
     }
 
-    .row-note {
+    .plain .w2 {
+      display: none;
+    }
+
+    .plain section + section { margin-top: 3.25rem; }
+    .plain h2 { margin-bottom: 1.1rem; }
+    .plain .more { margin-top: 1.4rem; }
+
+    .plain li {
+      align-items: start;
+      gap: 0.1rem 0.75rem;
+      padding: 0.85rem 0;
+    }
+
+    .row-name { gap: 0.85rem; font-size: 1.3rem; }
+    .row-logo { width: 2.6rem; height: 2.6rem; }
+
+    .row-when { font-size: 0.9rem; padding-top: 0.45rem; opacity: 0.8; }
+
+    .row-note,
+    .row-note:last-child {
       grid-row: 2;
       grid-column: 1 / -1;
+      padding-left: 3.45rem;
+      font-size: 0.98rem;
+      margin-top: -0.35rem;
     }
+
   }
 </style>
 
@@ -340,13 +560,12 @@ let projects: Row[] = [];
   const status = link?.parentElement?.querySelector<HTMLElement>('[data-copy-status]');
   let timer: number | undefined;
 
-  // Ease the label's width between the two words so the "!" glides instead of jumping
   const setWidth = (word: string) => {
     if (!label) return;
     const from = label.getBoundingClientRect().width;
     const to = label.querySelector<HTMLElement>(word)!.getBoundingClientRect().width;
     label.style.width = `${from}px`;
-    label.getBoundingClientRect(); // commit the start width before animating to the end one
+    label.getBoundingClientRect();
     label.style.width = `${to}px`;
   };
 
@@ -356,7 +575,7 @@ let projects: Row[] = [];
 
   link?.addEventListener('click', async (e) => {
     const email = link.getAttribute('href')?.replace('mailto:', '');
-    if (!email || !navigator.clipboard) return; // no clipboard: fall back to the mailto link
+    if (!email || !navigator.clipboard) return;
     e.preventDefault();
     try {
       await navigator.clipboard.writeText(email);

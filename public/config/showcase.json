@@ -1,0 +1,46 @@
+[
+  {
+    "name": "Mill",
+    "kind": "Full-stack application",
+    "blurb": "A local-first thinking tool for working through decisions, with a node canvas, table and text editor, plus optional AI help through Ollama or Claude.",
+    "image": "/projects/mill.webp",
+    "pos": "38% 48%",
+    "link": "https://github.com/owenritchie/mill",
+    "tone": "mint",
+    "cta": "View on GitHub",
+    "scheme": "light"
+  },
+  {
+    "name": "uoProjects",
+    "kind": "Honours project",
+    "blurb": "uOttawa’s first honours project portal for Computer Science students.",
+    "image": "/projects/uoprojects.webp",
+    "pos": "60% 25%",
+    "link": "https://github.com/AlexSeiffert/CSI4900-Project-Portal",
+    "tone": "red",
+    "cta": "View on GitHub",
+    "scheme": "dark"
+  },
+  {
+    "name": "Spotify Analytics",
+    "kind": "Data & Analytics",
+    "blurb": "My Spotify listening history, pulled from the Developer API and charted by artist, album, time of day and track length.",
+    "image": "/projects/owens-music.webp",
+    "pos": "40% 55%",
+    "link": "https://owens-music.vercel.app/",
+    "tone": "lime",
+    "cta": "Open the live dashboard",
+    "scheme": "light"
+  },
+  {
+    "name": "G7 Report",
+    "kind": "Data & Analytics / Policy",
+    "blurb": "Canada's 2025 G7 Accountability Report, tracking progress on 43 development commitments across health, education, climate, gender equality and more.",
+    "image": "/projects/g7.webp",
+    "pos": "20% 45%",
+    "link": "https://international.canada.ca/en/global-affairs/corporate/reports/g7-2025-accountability-report",
+    "tone": "sand",
+    "cta": "Read the report",
+    "scheme": "light"
+  }
+]

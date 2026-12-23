@@ -8,14 +8,14 @@
       <feGaussianBlur stdDeviation="13" />
     </filter>
   </defs>
-  <rect width="480" height="240" fill="#0c1331" />
+  <rect width="480" height="240" fill="#130f33" />
   <g filter="url(#w)" fill="none" stroke-linecap="round">
-    <path d="M-40 60 C 60 10, 120 120, 220 70 S 380 10, 520 80" stroke="#6b55df" stroke-width="64" opacity="0.9" />
-    <path d="M-40 105 C 60 70, 130 150, 230 105 S 380 60, 520 115" stroke="#70b3f7" stroke-width="26" opacity="0.6" />
-    <path d="M-40 190 C 70 140, 150 230, 250 170 S 400 120, 520 200" stroke="#0825a3" stroke-width="58" opacity="0.85" />
-    <path d="M250 165 C 300 135, 350 150, 400 135" stroke="#70b3f7" stroke-width="54" opacity="0.5" />
-    <path d="M262 160 C 305 138, 345 150, 392 136" stroke="#6b55df" stroke-width="38" />
-    <path d="M285 152 C 315 140, 345 148, 375 140" stroke="#d3b4f9" stroke-width="20" />
-    <path d="M40 135 C 120 110, 170 165, 230 140" stroke="#0d1769" stroke-width="36" opacity="0.6" />
+    <path d="M-40 60 C 60 10, 120 120, 220 70 S 380 10, 520 80" stroke="#8059dc" stroke-width="64" opacity="0.9" />
+    <path d="M-40 105 C 60 70, 130 150, 230 105 S 380 60, 520 115" stroke="#9aa6f4" stroke-width="26" opacity="0.6" />
+    <path d="M-40 190 C 70 140, 150 230, 250 170 S 400 120, 520 200" stroke="#2c25a8" stroke-width="58" opacity="0.85" />
+    <path d="M250 165 C 300 135, 350 150, 400 135" stroke="#9aa6f4" stroke-width="54" opacity="0.5" />
+    <path d="M262 160 C 305 138, 345 150, 392 136" stroke="#8059dc" stroke-width="38" />
+    <path d="M285 152 C 315 140, 345 148, 375 140" stroke="#dbb8f6" stroke-width="20" />
+    <path d="M40 135 C 120 110, 170 165, 230 140" stroke="#1c1370" stroke-width="36" opacity="0.6" />
   </g>
 </svg>

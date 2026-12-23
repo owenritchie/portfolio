@@ -9,7 +9,6 @@
       "link": "https://www.uottawa.ca/",
       "logo": "/timeline/uottawa.webp",
       "cardColor": "#8f001a",
-      "logoZoom": 1.4,
       "description": "Honours Computer Science on the Dean's List. Building the EECS department's first honours project portal as my CSI 4900 honours project.",
       "skills": [
         "Java",
@@ -125,7 +124,7 @@
     },
     {
       "title": "Kinaxis",
-      "role": "Data & Analytics Engineer Intern",
+      "role": "Data Engineer Intern",
       "start": "2025-09",
       "end": "2026-08",
       "color": "mint",
@@ -171,7 +170,7 @@
     },
     {
       "title": "Kinaxis",
-      "role": "Data & Analytics Engineer Intern",
+      "role": "Data Engineer Intern",
       "start": "2027-01",
       "end": "2027-12",
       "color": "mint",

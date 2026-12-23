@@ -53,20 +53,16 @@ const year = new Date().getFullYear();
 
 <div class={`footer-band${rounded ? ' is-rounded' : ''}${flush ? ' is-flush' : ''}`}>
 <div class="footer-bleed" aria-hidden="true">
-  {/* Ink bleeding up into fabric, domed like the top of a globe (highest mid-page, bending down
-      into both bottom corners): hottest at the very bottom, cooling to almost the page colour at
-      the top. Each band's top edge is blurred, then torn up by turbulence, so it feathers out in
-      uneven tendrils instead of a clean line */}
+
   <svg viewBox="0 0 1200 500" preserveAspectRatio="none" focusable="false">
     <defs>
       {[11, 23, 37, 51, 67].map((seed, i) => (
         <filter id={`bleed-${i}`} filterUnits="userSpaceOnUse" x="-300" y="-400" width="1800" height="1300" color-interpolation-filters="sRGB">
-          <feGaussianBlur in="SourceGraphic" stdDeviation={26 - i * 3} result="soft" />
+          <feGaussianBlur in="SourceGraphic" stdDeviation={[7, 6, 20, 17, 14][i]} result="soft" />
           <feTurbulence type="fractalNoise" baseFrequency={`${0.016 + i * 0.002} ${0.004 + i * 0.0008}`} numOctaves="3" seed={seed} result="n" />
           <feDisplacementMap in="soft" in2="n" scale={110 - i * 10} xChannelSelector="R" yChannelSelector="G" result="torn" />
           <feGaussianBlur in="torn" stdDeviation="2.5" result="ink" />
-          {/* Grain lives only inside the coloured ink, and inside each band's own filter (a filter on
-              a group clipped the torn edges flat in Chrome) */}
+
           {i >= 2 && (
             <>
               <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch" result="t" />
@@ -149,8 +145,6 @@ const year = new Date().getFullYear();
 </footer>
 </div>
 
-
-
 <script>
   const switches = document.querySelectorAll<HTMLElement>('.footer-switch');
   if (switches.length) {
@@ -163,8 +157,7 @@ const year = new Date().getFullYear();
 </script>
 
 <script>
-  /* The bleed only shows as you reach the bottom: it seeps in over the last stretch of scroll,
-     drawn out tall at first and settling to its resting height as the page bottoms out */
+
   const bleeds = document.querySelectorAll<HTMLElement>('.footer-bleed');
   if (bleeds.length) {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -189,15 +182,14 @@ const year = new Date().getFullYear();
       if (now === dark) return;
       dark = now;
       for (const el of bleeds) {
-        el.classList.remove('is-entering');
-        if (!now) continue;
+        el.classList.remove('is-entering', 'is-leaving');
         void el.offsetWidth;
-        el.classList.add('is-entering');
+        el.classList.add(now ? 'is-entering' : 'is-leaving');
       }
       queue();
     }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     for (const el of bleeds) {
-      el.querySelector('.bl-5')?.addEventListener('animationend', () => el.classList.remove('is-entering'));
+      el.querySelector('svg')?.addEventListener('animationend', () => el.classList.remove('is-entering', 'is-leaving'));
     }
     addEventListener('scroll', queue, { passive: true });
     addEventListener('resize', queue);
@@ -212,10 +204,9 @@ const year = new Date().getFullYear();
     --band-pad: 2rem;
     display: flow-root;
     position: relative;
-    /* Keeps the ink bleed (drawn out tall while you approach the bottom) off the content above */
+
     overflow: clip;
-    /* Edge to edge: out through the padding of whatever holds it (the page, or the content sheet,
-       which pads by the same amount) */
+
     margin-left: calc(-1 * var(--bleed-l, 2rem));
     margin-right: calc(-1 * var(--bleed-r, 2rem));
     margin-bottom: calc(-1 * var(--band-pad));
@@ -224,7 +215,6 @@ const year = new Date().getFullYear();
     background: var(--band-bg);
   }
 
-  /* The canvas colour is what shows under the mobile browser toolbar and on overscroll at the bottom: match the footer so there is no hard edge (body paints the page colour above it) */
   :global(html:root) {
     background: oklch(0.945 0.02 138);
   }
@@ -286,7 +276,6 @@ const year = new Date().getFullYear();
     z-index: 3;
   }
 
-  /* Ink bleed behind the footer (see the markup). Indigo into lilac, like the hero. */
   .footer-bleed {
     position: absolute;
     left: 0;
@@ -298,7 +287,7 @@ const year = new Date().getFullYear();
     opacity: 0;
     transform-origin: 50% 100%;
     will-change: transform, opacity;
-    /* Fade in from nothing at the top so neither the box nor the grain ever shows an edge */
+
     -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 38%);
     mask-image: linear-gradient(to bottom, transparent 0%, #000 38%);
     --bl-1: oklch(0.94 0.025 140);
@@ -309,49 +298,57 @@ const year = new Date().getFullYear();
     --bl-5: oklch(0.81 0.11 355);
   }
 
-  /* Dark mode only: light keeps its plain footer */
   :global(:root:not([data-theme="dark"])) .footer-bleed {
     display: none;
   }
 
   :global([data-theme="dark"]) .footer-bleed {
-    --bl-1: oklch(0.2 0.06 270);
-    --bl-2: oklch(0.27 0.14 268);
-    --bl-wisp: oklch(0.75 0.12 250);
-    --bl-3: oklch(0.36 0.2 265);
-    --bl-4: oklch(0.55 0.2 285);
-    --bl-5: oklch(0.82 0.1 305);
+    --bl-1: oklch(0.2 0.05 288);
+    --bl-2: oklch(0.27 0.08 290);
+    --bl-wisp: oklch(0.82 0.07 305);
+    --bl-3: oklch(0.38 0.11 295);
+    --bl-4: oklch(0.58 0.12 300);
+    --bl-5: oklch(0.86 0.06 305);
   }
 
-  /* Not on phones (portrait, or landscape where the screen is short) */
+  :global(:root:not([data-theme="dark"])) .footer-bleed.is-leaving {
+    display: block;
+  }
+
   @media (max-width: 680px), (pointer: coarse) and (max-height: 500px) {
     .footer-bleed {
       display: none !important;
     }
   }
 
-  /* Switching to dark: the ink arrives in layers, each band sliding up from below the bottom edge,
-     the cool back bands first and the hot front ones last */
-  .footer-bleed.is-entering .bl {
-    animation: bleed-layer 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+  .footer-bleed svg {
+    will-change: transform, opacity;
   }
 
-  .footer-bleed.is-entering .bl-2 { animation-delay: 0.09s; }
-  .footer-bleed.is-entering :is(.bl-wisp, .bl-3) { animation-delay: 0.18s; }
-  .footer-bleed.is-entering .bl-4 { animation-delay: 0.27s; }
-  .footer-bleed.is-entering .bl-5 { animation-delay: 0.36s; }
+  .footer-bleed.is-entering svg {
+    animation: bleed-layer 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .footer-bleed.is-leaving svg {
+    animation: bleed-out 0.32s ease-out both;
+  }
+
+  @keyframes bleed-out {
+    from { opacity: 0.8; transform: none; }
+    to { opacity: 0; transform: translateY(60px); }
+  }
 
   @keyframes bleed-layer {
-    from { transform: translateY(320px); }
-    to { transform: none; }
+    from { opacity: 0; transform: translateY(140px); }
+    to { opacity: 1; transform: none; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .footer-bleed.is-entering .bl {
+    .footer-bleed.is-entering svg,
+    .footer-bleed.is-leaving svg {
       animation: none;
     }
   }
-
 
   .footer-bleed svg {
     display: block;
@@ -523,18 +520,31 @@ const year = new Date().getFullYear();
     transition: color var(--hover-dur) var(--ease-out);
   }
 
-
-  /* The footer links are inline-blocks with extra line-height, so the shared hover mark (top: -0.45em)
-     would sit higher here than on inline links: bring it down by the half-leading to match */
   .footer-links a::after {
     top: -0.2em;
   }
 
-  /* Footer links change colour on hover: the sakura highlight in light, the full footer ink in dark (where the mark takes the
-     link's colour, so it brightens with it) */
+  .footer-links a::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.35s var(--ease-out);
+    pointer-events: none;
+  }
+
   @media (hover: hover) {
     .footer-links a:hover {
       color: var(--highlight);
+    }
+
+    .footer-links a:hover::before {
+      transform: scaleX(1);
     }
 
     :global([data-theme="dark"]) .footer-links a:hover {
@@ -563,10 +573,9 @@ const year = new Date().getFullYear();
     color: color-mix(in oklch, var(--footer-muted) 62%, transparent);
   }
 
-  /* Dark: the ink bleed runs hottest behind the base row, so the copyright goes solid and light, with
-     a soft dark halo */
   :global([data-theme="dark"]) .footer-base {
-    text-shadow: 0 1px 10px oklch(0.15 0.05 280 / 0.55);
+    color: var(--footer-ink);
+    text-shadow: 0 1px 10px oklch(0.15 0.05 280 / 0.7);
   }
 
   :global([data-theme="dark"]) .footer-links a {
@@ -583,7 +592,7 @@ const year = new Date().getFullYear();
   }
 
   @media (max-width: 900px) {
-    /* Fade the footer colour into the page colour at the very bottom so there is never a hard edge */
+
     .footer-band {
       padding-bottom: calc(var(--band-pad) + 1.5rem + env(safe-area-inset-bottom, 0px));
       background: linear-gradient(to bottom, var(--band-bg) calc(100% - 3.5rem), var(--bg) 100%);
@@ -653,8 +662,8 @@ const year = new Date().getFullYear();
       justify-content: center;
     }
 
-    /* These are icon buttons at this size, so no hover mark */
-    .footer-links a::after {
+    .footer-links a::after,
+    .footer-links a::before {
       display: none;
     }
 

@@ -120,7 +120,6 @@ const { inline = false } = Astro.props as { inline?: boolean };
       visibility: visible;
     }
 
-    /* A touch smaller beside the heading */
     .art-btn.is-inline .auto-btn {
       height: 40px;
       padding: 0 16px 0 13px;
@@ -134,26 +133,24 @@ const { inline = false } = Astro.props as { inline?: boolean };
 
   .auto-btn {
     --ab-ink: oklch(0.3 0.06 150);
-    --ab-a: oklch(0.82 0.1 355 / 0.85);
-    --ab-b: oklch(0.8 0.13 140 / 0.7);
-    --ab-c: oklch(0.88 0.07 350 / 0.6);
-    --ab-glint-1: oklch(0.99 0.01 100 / 0.8);
-    --ab-glint-2: oklch(0.76 0.13 355 / 0.6);
-    --ab-rest: 0.75;
+    --ab-a: oklch(0.88 0.06 355 / 0.7);
+    --ab-b: oklch(0.82 0.1 145 / 0.8);
+    --ab-c: oklch(0.76 0.09 150 / 0.5);
+    --ab-glint-1: oklch(0.96 0.025 135 / 0.7);
+    --ab-glint-2: oklch(0.82 0.1 145 / 0.55);
+    --ab-base: oklch(0.93 0.05 135);
+    --ab-rest: 1;
   }
 
   :global([data-theme="dark"]) .auto-btn {
     --ab-ink: oklch(0.97 0.02 220);
     --ab-glint-1: oklch(0.96 0.05 210 / 0.85);
     --ab-glint-2: oklch(0.8 0.11 305 / 0.9);
-    --ab-rest: 0.95;
+    --ab-rest: 1;
   }
 
-  /* Dark: liquid blue on deep navy (public/art-btn/dark-glow.svg, the footer's dark-2 ink palette): sky
-     blue, indigo, violet and a pale-lilac core as wavy bands bent by turbulence and blurred, so the colours melt into each other. The
-     drift pans across the oversized image */
   :global([data-theme="dark"]) .ab-glow {
-    background: oklch(0.2 0.06 270) url('/art-btn/dark-glow.svg') 0% 0% / 230% 230% no-repeat;
+    background: oklch(0.2 0.06 280) url('/art-btn/dark-glow.svg') 0% 0% / 230% 230% no-repeat;
   }
 
   .auto-btn {
@@ -168,7 +165,7 @@ const { inline = false } = Astro.props as { inline?: boolean };
     color: var(--ab-ink);
     text-decoration: none;
     cursor: pointer;
-    /* iOS flashes a grey rectangle over a tapped link: the pill is its own feedback */
+
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -240,11 +237,11 @@ const { inline = false } = Astro.props as { inline?: boolean };
     z-index: -1;
     overflow: hidden;
     border-radius: inherit;
-    /* Safari drops a rounded overflow clip once the layer animates (the drift, the hopping grain)
-       and the glow shows as a rectangle; a clip-path keeps it pill-shaped everywhere */
+
     clip-path: inset(0 round 999px);
     pointer-events: none;
-    background:
+    background-color: var(--ab-base);
+    background-image:
       radial-gradient(55% 90% at 30% 40%, var(--ab-a), transparent 70%),
       radial-gradient(60% 100% at 75% 65%, var(--ab-b), transparent 70%),
       radial-gradient(40% 70% at 55% 20%, var(--ab-c), transparent 70%);
