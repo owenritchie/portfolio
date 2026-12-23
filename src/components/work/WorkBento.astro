@@ -281,6 +281,14 @@ const schools = visible.filter((e) => e.kind === 'education').map(shape);
     object-fit: cover;
   }
 
+  :global([data-theme="dark"]) .work-logo {
+    background: oklch(0.2 0.05 275);
+  }
+
+  :global([data-theme="dark"]) .work-logo img {
+    filter: url(#logo-duo);
+  }
+
   .work-name {
     font-family: var(--heading-font);
     font-weight: bold;
