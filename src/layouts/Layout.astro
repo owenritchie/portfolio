@@ -356,7 +356,9 @@ const { title } = Astro.props;
     color: var(--text);
   }
 
+  /* Dark: the lilac of the footer ink and the dark button, not the orange-red accent */
   [data-theme="dark"] ::selection {
+    background: oklch(0.82 0.1 305);
     color: var(--bg);
   }
 
