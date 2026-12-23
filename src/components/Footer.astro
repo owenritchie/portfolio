@@ -60,48 +60,48 @@ const year = new Date().getFullYear();
   <svg viewBox="0 0 1200 500" preserveAspectRatio="none" focusable="false">
     <defs>
       {[11, 23, 37, 51, 67].map((seed, i) => (
-        <filter id={`bleed-${i}`} x="-10%" y="-60%" width="120%" height="200%" color-interpolation-filters="sRGB">
+        <filter id={`bleed-${i}`} filterUnits="userSpaceOnUse" x="-300" y="-400" width="1800" height="1300" color-interpolation-filters="sRGB">
           <feGaussianBlur in="SourceGraphic" stdDeviation={26 - i * 3} result="soft" />
           <feTurbulence type="fractalNoise" baseFrequency={`${0.016 + i * 0.002} ${0.004 + i * 0.0008}`} numOctaves="3" seed={seed} result="n" />
           <feDisplacementMap in="soft" in2="n" scale={110 - i * 10} xChannelSelector="R" yChannelSelector="G" result="torn" />
-          <feGaussianBlur in="torn" stdDeviation="2.5" />
+          <feGaussianBlur in="torn" stdDeviation="2.5" result="ink" />
+          {/* Grain lives only inside the coloured ink, and inside each band's own filter (a filter on
+              a group clipped the torn edges flat in Chrome) */}
+          {i >= 2 && (
+            <>
+              <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch" result="t" />
+              <feColorMatrix in="t" type="saturate" values="0" result="g" />
+              <feComponentTransfer in="g" result="gc">
+                <feFuncR type="linear" slope="2.2" intercept="-0.6" />
+                <feFuncG type="linear" slope="2.2" intercept="-0.6" />
+                <feFuncB type="linear" slope="2.2" intercept="-0.6" />
+                <feFuncA type="table" tableValues="1 1" />
+              </feComponentTransfer>
+              <feComposite in="gc" in2="ink" operator="in" result="gm" />
+              <feComponentTransfer in="gm" result="gs"><feFuncA type="linear" slope="0.55" /></feComponentTransfer>
+              <feBlend in="gs" in2="ink" mode="overlay" />
+            </>
+          )}
         </filter>
       ))}
-      {/* Grain lives only inside the coloured ink: the noise is cut to the bands' own shape, then
-          overlaid on them, so none of it floats over the bare background */}
-      <filter id="bleed-grain" filterUnits="userSpaceOnUse" x="-100" y="-200" width="1400" height="900" color-interpolation-filters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch" result="t" />
-        <feColorMatrix in="t" type="saturate" values="0" result="g" />
-        <feComponentTransfer in="g" result="gc">
-          <feFuncR type="linear" slope="2.2" intercept="-0.6" />
-          <feFuncG type="linear" slope="2.2" intercept="-0.6" />
-          <feFuncB type="linear" slope="2.2" intercept="-0.6" />
-          <feFuncA type="table" tableValues="1 1" />
-        </feComponentTransfer>
-        <feComposite in="gc" in2="SourceGraphic" operator="in" result="gm" />
-        <feComponentTransfer in="gm" result="gs"><feFuncA type="linear" slope="0.55" /></feComponentTransfer>
-        <feBlend in="gs" in2="SourceGraphic" mode="overlay" />
-      </filter>
     </defs>
     <path class="bl bl-1" filter="url(#bleed-0)" d="M-60 360 C 160 10, 1000 -10, 1260 350 V 560 H -60 Z" />
     <path class="bl bl-2" filter="url(#bleed-1)" d="M-60 410 C 190 105, 1030 90, 1260 400 V 560 H -60 Z" />
-    <g filter="url(#bleed-grain)">
-      <path class="bl bl-wisp" filter="url(#bleed-2)" d="M-60 432 C 210 175, 1010 162, 1260 422 L 1260 450 C 1010 200, 210 210, -60 458 Z" />
-      <path class="bl bl-3" filter="url(#bleed-2)" d="M-60 448 C 220 200, 1000 190, 1260 438 V 560 H -60 Z" />
-      <path class="bl bl-4" filter="url(#bleed-3)" d="M-60 488 C 240 285, 980 278, 1260 480 V 560 H -60 Z" />
-      <path class="bl bl-5" filter="url(#bleed-4)" d="M-60 525 C 260 365, 960 360, 1260 520 V 560 H -60 Z" />
-    </g>
+    <path class="bl bl-wisp" filter="url(#bleed-2)" d="M-60 432 C 210 175, 1010 162, 1260 422 L 1260 450 C 1010 200, 210 210, -60 458 Z" />
+    <path class="bl bl-3" filter="url(#bleed-2)" d="M-60 448 C 220 200, 1000 190, 1260 438 V 560 H -60 Z" />
+    <path class="bl bl-4" filter="url(#bleed-3)" d="M-60 488 C 240 285, 980 278, 1260 480 V 560 H -60 Z" />
+    <path class="bl bl-5" filter="url(#bleed-4)" d="M-60 525 C 260 365, 960 360, 1260 520 V 560 H -60 Z" />
   </svg>
 </div>
 <footer class="site-footer">
   <div class="footer-inner">
     <div class="footer-top">
       <div class="footer-identity">
-        <span class="footer-brand">Owen Ritchie</span>
+        <a class="footer-brand" href="/" data-no-mark aria-label="Owen Ritchie, back to the top">Owen Ritchie</a>
         <p class="footer-note">Data Science &amp; Engineering</p>
 
         <div class="footer-actions">
-          <button type="button" class="footer-switch" id="footer-theme" role="switch" aria-checked="false" aria-label="Dark mode">
+          <button type="button" class="footer-switch" role="switch" aria-checked="false" aria-label="Dark mode">
             <span class="footer-switch-knob">
               <svg class="footer-switch-icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                 <circle cx="12" cy="12" r="4" />
@@ -152,11 +152,11 @@ const year = new Date().getFullYear();
 
 
 <script>
-  const themeSwitch = document.getElementById('footer-theme');
-  if (themeSwitch) {
+  const switches = document.querySelectorAll<HTMLElement>('.footer-switch');
+  if (switches.length) {
     const root = document.documentElement;
-    const sync = () => themeSwitch.setAttribute('aria-checked', String(root.dataset.theme === 'dark'));
-    themeSwitch.addEventListener('click', () => (window as any).toggleTheme?.());
+    const sync = () => switches.forEach((el) => el.setAttribute('aria-checked', String(root.dataset.theme === 'dark')));
+    switches.forEach((el) => el.addEventListener('click', () => (window as any).toggleTheme?.()));
     new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     sync();
   }
@@ -286,8 +286,7 @@ const year = new Date().getFullYear();
     z-index: 3;
   }
 
-  /* Ink bleed behind the footer (see the markup). Colours follow the Art button: navy into violet, a
-     cyan wisp, magenta, pink-red at the bottom. Dark mode only (light kept its plain footer) */
+  /* Ink bleed behind the footer (see the markup). Indigo into lilac, like the hero. */
   .footer-bleed {
     position: absolute;
     left: 0;
@@ -302,17 +301,26 @@ const year = new Date().getFullYear();
     /* Fade in from nothing at the top so neither the box nor the grain ever shows an edge */
     -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 38%);
     mask-image: linear-gradient(to bottom, transparent 0%, #000 38%);
-    --bl-1: oklch(0.21 0.06 282);
-    --bl-2: oklch(0.3 0.12 292);
-    --bl-wisp: oklch(0.72 0.13 215);
-    --bl-3: oklch(0.44 0.19 310);
-    --bl-4: oklch(0.54 0.22 338);
-    --bl-5: oklch(0.62 0.23 10);
+    --bl-1: oklch(0.94 0.025 140);
+    --bl-2: oklch(0.92 0.04 10);
+    --bl-wisp: oklch(0.97 0.04 90);
+    --bl-3: oklch(0.89 0.06 5);
+    --bl-4: oklch(0.85 0.09 355);
+    --bl-5: oklch(0.81 0.11 355);
   }
 
-  /* Dark mode only */
+  /* Dark mode only: light keeps its plain footer */
   :global(:root:not([data-theme="dark"])) .footer-bleed {
     display: none;
+  }
+
+  :global([data-theme="dark"]) .footer-bleed {
+    --bl-1: oklch(0.2 0.06 270);
+    --bl-2: oklch(0.27 0.14 268);
+    --bl-wisp: oklch(0.75 0.12 250);
+    --bl-3: oklch(0.36 0.2 265);
+    --bl-4: oklch(0.55 0.2 285);
+    --bl-5: oklch(0.82 0.1 305);
   }
 
   /* Not on phones (portrait, or landscape where the screen is short) */
@@ -375,13 +383,14 @@ const year = new Date().getFullYear();
   }
 
   .footer-brand {
-    display: block;
+    display: inline-block;
     font-family: 'Myflora', serif;
     font-weight: bold;
     font-size: clamp(2.3rem, 5.4vw, 3.4rem);
     line-height: 0.95;
     letter-spacing: 0.01em;
     color: var(--footer-ink);
+    text-decoration: none;
   }
 
   .footer-note {
@@ -511,26 +520,26 @@ const year = new Date().getFullYear();
     color: var(--footer-muted);
     text-decoration: none;
     padding-bottom: 0.15rem;
-    transition: color var(--dur-base) var(--ease-out);
+    transition: color var(--hover-dur) var(--ease-out);
   }
 
+
+  /* The footer links are inline-blocks with extra line-height, so the shared hover mark (top: -0.45em)
+     would sit higher here than on inline links: bring it down by the half-leading to match */
   .footer-links a::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 0;
-    height: 1px;
-    background: currentColor;
-    transition: width 0.38s var(--ease-out);
+    top: -0.2em;
   }
 
-  .footer-links a:hover {
-    color: var(--footer-ink);
-  }
+  /* Footer links change colour on hover: the sakura highlight in light, the full footer ink in dark (where the mark takes the
+     link's colour, so it brightens with it) */
+  @media (hover: hover) {
+    .footer-links a:hover {
+      color: var(--highlight);
+    }
 
-  .footer-links a:hover::after {
-    width: 100%;
+    :global([data-theme="dark"]) .footer-links a:hover {
+      color: var(--footer-ink);
+    }
   }
 
   .footer-links a:focus-visible {
@@ -557,7 +566,6 @@ const year = new Date().getFullYear();
   /* Dark: the ink bleed runs hottest behind the base row, so the copyright goes solid and light, with
      a soft dark halo */
   :global([data-theme="dark"]) .footer-base {
-    color: oklch(0.95 0.03 300);
     text-shadow: 0 1px 10px oklch(0.15 0.05 280 / 0.55);
   }
 
@@ -643,6 +651,11 @@ const year = new Date().getFullYear();
 
     .footer-links li {
       justify-content: center;
+    }
+
+    /* These are icon buttons at this size, so no hover mark */
+    .footer-links a::after {
+      display: none;
     }
 
     .footer-links a {

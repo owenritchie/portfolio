@@ -69,7 +69,7 @@ const schools = visible.filter((e) => e.kind === 'education').map(shape);
         )}
         <div>
           <h3 class="work-name">
-            {school.link ? <a href={school.link} target="_blank" rel="noopener">{school.title}</a> : school.title}
+            {school.link ? <a href={school.link} target="_blank" rel="noopener" data-no-mark>{school.title}</a> : school.title}
           </h3>
           <p class="work-role">{school.role}</p>
         </div>
@@ -111,7 +111,7 @@ const schools = visible.filter((e) => e.kind === 'education').map(shape);
             )}
             <div>
               <h3 class="work-name">
-                {job.link ? <a href={job.link} target="_blank" rel="noopener">{job.title}</a> : job.title}
+                {job.link ? <a href={job.link} target="_blank" rel="noopener" data-no-mark>{job.title}</a> : job.title}
               </h3>
               <p class="work-role">{job.role}</p>
             </div>

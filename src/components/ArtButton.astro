@@ -145,15 +145,15 @@ const { inline = false } = Astro.props as { inline?: boolean };
   :global([data-theme="dark"]) .auto-btn {
     --ab-ink: oklch(0.97 0.02 220);
     --ab-glint-1: oklch(0.96 0.05 210 / 0.85);
-    --ab-glint-2: oklch(0.68 0.25 18 / 0.9);
+    --ab-glint-2: oklch(0.8 0.11 305 / 0.9);
     --ab-rest: 0.95;
   }
 
-  /* Dark: liquid neon on deep navy (public/art-btn/dark-glow.svg): cyan, our violet and a pink-red
-     core as wavy bands bent by turbulence and blurred, so the colours melt into each other. The
+  /* Dark: liquid blue on deep navy (public/art-btn/dark-glow.svg, the footer's dark-2 ink palette): sky
+     blue, indigo, violet and a pale-lilac core as wavy bands bent by turbulence and blurred, so the colours melt into each other. The
      drift pans across the oversized image */
   :global([data-theme="dark"]) .ab-glow {
-    background: oklch(0.19 0.05 268) url('/art-btn/dark-glow.svg') 0% 0% / 230% 230% no-repeat;
+    background: oklch(0.2 0.06 270) url('/art-btn/dark-glow.svg') 0% 0% / 230% 230% no-repeat;
   }
 
   .auto-btn {
