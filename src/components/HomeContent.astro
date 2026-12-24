@@ -46,24 +46,24 @@ let education: Row[] = [];
     </section>
 
     <section id="work">
-      <h2>Work</h2>
+      <h2 data-reveal-m="up">Work</h2>
       <ul>
-        {work.map((w) => (
-          <li>
+        {work.map((w, i) => (
+          <li data-reveal-m="up" style={`--rd:${(i * 0.07).toFixed(2)}s`}>
             <span class="row-name">{w.logo && <span class="row-logo"><img src={w.logo} alt="" width="48" height="48" loading="lazy" style={[w.fit ? `object-fit:${w.fit}` : '', w.zoom ? `transform:scale(${w.zoom})` : ''].filter(Boolean).join(';') || undefined} /></span>}<span class="row-title">{w.link ? <a href={w.link} target="_blank" rel="noopener" data-no-mark>{w.name}</a> : w.name}</span></span>
             <span class="row-note">{w.note}</span>
             <span class="row-when"><span class="w1">{w.when}{w.incoming && " (Incoming)"}</span>{w.site && <span class="w2" aria-hidden="true">{w.site}<i class="go"></i></span>}</span>
           </li>
         ))}
       </ul>
-      <p class="more"><a href="/impact" data-no-mark>My Impact<svg class="mail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /><path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" /><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" /><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" /></svg></a></p>
+      <p class="more" data-reveal-m="up" style="--rd:0.28s"><a href="/impact" data-no-mark>My Impact<svg class="mail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /><path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" /><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" /><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" /></svg></a></p>
     </section>
 
     <section id="education">
-      <h2>Education</h2>
+      <h2 data-reveal-m="up">Education</h2>
       <ul>
-        {education.map((e) => (
-          <li>
+        {education.map((e, i) => (
+          <li data-reveal-m="up" style={`--rd:${(i * 0.07).toFixed(2)}s`}>
             <span class="row-name">{e.logo && <span class="row-logo"><img src={e.logo} alt="" width="48" height="48" loading="lazy" style={[e.fit ? `object-fit:${e.fit}` : '', e.zoom ? `transform:scale(${e.zoom})` : ''].filter(Boolean).join(';') || undefined} /></span>}<span class="row-title">{e.link ? <a href={e.link} target="_blank" rel="noopener" data-no-mark>{e.name}</a> : e.name}</span></span>
             <span class="row-note">{e.note}</span>
             <span class="row-when"><span class="w1">{e.when}</span>{e.site && <span class="w2" aria-hidden="true">{e.site}<i class="go"></i></span>}</span>
@@ -73,7 +73,7 @@ let education: Row[] = [];
     </section>
 
     <section id="projects">
-      <h2>Projects</h2>
+      <h2 data-reveal-m="up">Projects</h2>
       <ProjectShowcase />
     </section>
 
@@ -143,7 +143,9 @@ let education: Row[] = [];
   }
 
   .plain section + section {
-    margin-top: clamp(2.25rem, 5vh, 3.25rem);
+    margin-top: clamp(3.5rem, 9vh, 6rem);
+    padding-top: clamp(2.5rem, 6vh, 4rem);
+    border-top: var(--dash-width, 1px) dashed var(--dash-color, currentColor);
   }
 
   .plain h2 {
@@ -516,7 +518,7 @@ let education: Row[] = [];
       display: none;
     }
 
-    .plain section + section { margin-top: 3.25rem; }
+    .plain section + section { margin-top: 3rem; padding-top: 2.25rem; }
     .plain h2 { margin-bottom: 1.1rem; }
     .plain .more { margin-top: 1.4rem; }
 

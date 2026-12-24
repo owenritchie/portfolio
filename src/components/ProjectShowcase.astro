@@ -12,7 +12,7 @@ const projects: Project[] = JSON.parse(readFileSync(join(process.cwd(), 'public/
     <div class="deck">
       {projects.map((p, i) => (
         <article class="card" style={`--i:${i}`}>
-          <div class="top">
+          <div class="top" data-reveal-m="up">
             <h3 data-text={p.name}>{p.name}</h3>
             <div class="side">
               <p>{p.blurb}</p>
@@ -27,7 +27,7 @@ const projects: Project[] = JSON.parse(readFileSync(join(process.cwd(), 'public/
               )}
             </div>
           </div>
-          <div class="shot" data-scheme={p.scheme ?? 'light'}>
+          <div class="shot" data-reveal-m="fade" style="--rd:0.1s" data-scheme={p.scheme ?? 'light'}>
             <img src={p.image} alt={`${p.name} screenshot`} loading="lazy" decoding="async" />
           </div>
         </article>
@@ -101,6 +101,7 @@ const projects: Project[] = JSON.parse(readFileSync(join(process.cwd(), 'public/
     justify-content: space-between;
     overflow: hidden;
     border: var(--dash-width) dashed transparent;
+    border-bottom-width: 0;
     border-radius: var(--rad);
     background: var(--pbg);
     color: var(--pink);
@@ -108,6 +109,7 @@ const projects: Project[] = JSON.parse(readFileSync(join(process.cwd(), 'public/
     line-height: 1.5;
     filter: brightness(calc(1 - var(--nx) * 0.5));
     scale: calc(1 - var(--nx) * 0.035);
+    translate: 0 calc(var(--nx) * -3px);
 
     opacity: clamp(0, calc((1 - var(--nx)) * 50), 1);
     transform-origin: 50% 100%;
@@ -236,7 +238,16 @@ const projects: Project[] = JSON.parse(readFileSync(join(process.cwd(), 'public/
     --pbg: var(--bg);
     --pink: var(--hi);
     background: var(--bg);
-    border-color: var(--edge);
+  }
+
+  :global([data-theme='dark']) .card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border: var(--dash-width) dashed var(--edge);
+    border-radius: var(--rad);
+    pointer-events: none;
   }
 
   :global([data-theme='dark']) h3 { color: var(--hi); }
@@ -259,7 +270,7 @@ const projects: Project[] = JSON.parse(readFileSync(join(process.cwd(), 'public/
     .wipe { height: auto; }
     .stage { position: static; height: auto; min-height: 0; }
     .deck { gap: 1.5rem; }
-    .card { grid-area: auto; clip-path: none; filter: none; scale: none; opacity: 1; padding: 1.5rem 1.75rem 0; }
+    .card { grid-area: auto; clip-path: none; filter: none; scale: none; translate: none; opacity: 1; padding: 1.5rem 1.75rem 0; border-bottom-width: 0; }
     .top { grid-template-columns: 1fr; gap: 1.1rem; }
     .side { padding-bottom: 0; }
     .shot { width: 100%; translate: none; margin-top: 1.25rem; }
@@ -282,7 +293,7 @@ const projects: Project[] = JSON.parse(readFileSync(join(process.cwd(), 'public/
     .wipe { height: auto; }
     .stage { position: static; height: auto; min-height: 0; }
     .deck { gap: 1rem; }
-    .card { grid-area: auto; clip-path: none; filter: none; scale: none; }
+    .card { grid-area: auto; clip-path: none; filter: none; scale: none; translate: none; }
     .shot { translate: none; }
     .dots { display: none; }
   }

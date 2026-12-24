@@ -152,12 +152,14 @@ import Pendulum from './Pendulum.astro';
     const rise = () => {
       const r = cardMedia.getBoundingClientRect();
       const on = simple.matches && !still.matches;
-      const s = on ? clamp((scrollY - 10) / (r.height * 0.8)) : 0;
+      const gone = nameSpan.getBoundingClientRect().bottom + scrollY;
+      const s = on ? clamp((scrollY - 10) / (gone * 0.95)) : 0;
       const n = letters.length;
       letters.forEach((el, i) => {
-        const t = clamp(s * 1.7 - (i / n) * 0.7);
-        el.style.transform = t ? `translateY(${(-t * r.height * 0.75).toFixed(1)}px)` : '';
-        el.style.opacity = t ? (1 - t * 0.9).toFixed(3) : '';
+        const t = clamp(s * 2.2 - (i / n) * 1.2);
+        const e = t * t * (3 - 2 * t);
+        el.style.transform = t ? `translateY(${(-e * r.height * 0.32).toFixed(1)}px)` : '';
+        el.style.opacity = t ? (1 - smooth(span(t, 0.2, 0.95))).toFixed(3) : '';
       });
     };
     const flatten = () => {
