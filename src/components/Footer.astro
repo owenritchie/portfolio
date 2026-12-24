@@ -162,17 +162,28 @@ const year = new Date().getFullYear();
   if (bleeds.length) {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     let raf = 0;
+    const shown = new WeakMap<HTMLElement, number>();
     const update = () => {
       raf = 0;
       const doc = document.documentElement;
       const left = doc.scrollHeight - (window.scrollY + window.innerHeight);
+      let moving = false;
       for (const el of bleeds) {
-        const range = Math.max(240, el.offsetHeight * 0.9);
+        const range = Math.max(360, el.offsetHeight * 1.4);
         const p = Math.min(1, Math.max(0, 1 - left / range));
-        const e = p * p * (3 - 2 * p);
-        el.style.opacity = String(e);
-        el.style.transform = reduce.matches ? '' : `scaleY(${1 + 0.55 * (1 - e)})`;
+        const goal = p * p * (3 - 2 * p);
+        let e = shown.get(el) ?? goal;
+        const diff = goal - e;
+        if (reduce.matches || Math.abs(diff) < 0.001) e = goal;
+        else {
+          e += diff * 0.06;
+          moving = true;
+        }
+        shown.set(el, e);
+        el.style.opacity = e.toFixed(4);
+        el.style.transform = reduce.matches ? '' : `scaleY(${(1 + 0.25 * (1 - e)).toFixed(4)})`;
       }
+      if (moving) raf = requestAnimationFrame(update);
     };
     const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
     const root = document.documentElement;
@@ -326,7 +337,7 @@ const year = new Date().getFullYear();
   }
 
   .footer-bleed.is-entering svg {
-    animation: bleed-layer 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: bleed-layer 1.4s cubic-bezier(0.37, 0, 0.2, 1) both;
   }
 
   .footer-bleed.is-leaving svg {
@@ -339,7 +350,7 @@ const year = new Date().getFullYear();
   }
 
   @keyframes bleed-layer {
-    from { opacity: 0; transform: translateY(140px); }
+    from { opacity: 0; transform: translateY(36px); }
     to { opacity: 1; transform: none; }
   }
 

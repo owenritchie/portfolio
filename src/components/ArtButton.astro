@@ -24,60 +24,57 @@ const { inline = false } = Astro.props as { inline?: boolean };
     const icon = btn.querySelector<HTMLElement>('.ab-icon')!;
     const text = btn.querySelector<HTMLElement>('.ab-text')!;
     const chars = Array.from(text.querySelectorAll<HTMLElement>('.ab-ch'));
-    const MOVE = 280;
-    const TYPE = 18;
-    const ease = 'cubic-bezier(0.65, 0, 0.35, 1)';
+    const OUT = 120;
+    const IN = 190;
+    const ease = 'cubic-bezier(0.2, 0.9, 0.3, 1)';
     let run = 0;
     let timers: number[] = [];
+    const fitClip = () => {
+      const b = btn.getBoundingClientRect();
+      const t = text.getBoundingClientRect();
+      text.style.clipPath = `inset(${b.top - t.top}px ${t.right - b.right}px ${t.bottom - b.bottom}px ${b.left - t.left}px round 999px)`;
+    };
     new MutationObserver(() => {
       const next = want();
       if (target === next) return;
       target = next;
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const me = ++run;
+      fitClip();
       timers.forEach(clearTimeout);
       timers = [];
-      [icon, text, ...chars].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+      [icon, ...chars].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
       chars.forEach((c) => (c.style.opacity = ''));
       if (reduce) {
         btn.dataset.icon = next;
         return;
       }
-      const far = text.offsetWidth + 10;
-      const out = icon.animate(
-        { translate: ['0 0', `${far}px 0`], opacity: [1, 0] },
-        { duration: MOVE, easing: ease, fill: 'forwards' },
+      chars.forEach((c, i) =>
+        c.animate(
+          { translate: ['0 0', '0 230%'], opacity: [1, 0] },
+          { duration: OUT, delay: i * 6, easing: 'cubic-bezier(0.5, 0, 0.9, 0.4)', fill: 'forwards' },
+        ),
       );
-      text.animate(
-        { clipPath: ['inset(0 0 0 0)', 'inset(0 0 0 100%)'] },
-        { duration: MOVE * 0.85, easing: ease, fill: 'forwards' },
+      const out = icon.animate(
+        { rotate: ['0deg', '140deg'], scale: [1, 0.2], opacity: [1, 0] },
+        { duration: OUT, easing: 'cubic-bezier(0.5, 0, 0.9, 0.4)', fill: 'forwards' },
       );
       out.finished
         .then(() => {
           if (me !== run) return;
-          chars.forEach((c) => (c.style.opacity = '0'));
-          text.getAnimations().forEach((a) => a.cancel());
           btn.dataset.icon = next;
+          chars.forEach((c) => c.getAnimations().forEach((a) => a.cancel()));
           out.cancel();
-          return icon.animate(
-            { translate: [`${far}px 0`, '0 0'], opacity: [0, 1] },
-            { duration: MOVE, easing: ease, fill: 'backwards' },
-          ).finished;
-        })
-        .then(() => {
-          if (me !== run) return;
           chars.forEach((c, i) =>
-            timers.push(
-              window.setTimeout(() => {
-                if (me !== run) return;
-                c.style.opacity = '';
-                c.animate(
-                  { translate: ['0 -0.7em', '0 0'], opacity: [0, 1] },
-                  { duration: 180, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)' },
-                );
-              }, i * TYPE),
+            c.animate(
+              { translate: ['0 -230%', '0 0'], opacity: [0, 1] },
+              { duration: IN, delay: i * 14, easing: ease, fill: 'backwards' },
             ),
           );
+          return icon.animate(
+            { rotate: ['-140deg', '0deg'], scale: [0.2, 1], opacity: [0, 1] },
+            { duration: IN, easing: ease, fill: 'backwards' },
+          ).finished;
         })
         .catch(() => {});
     }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
