@@ -267,6 +267,11 @@ let education: Row[] = [];
     display: none;
   }
 
+  @media (max-width: 680px) {
+    .plain a[data-copy-email] { pointer-events: none; cursor: text; }
+    .plain a[data-copy-email]::after { display: none; }
+  }
+
   @media (hover: hover) {
     .plain a[data-copy-email]:hover,
     .plain .more a:hover,
