@@ -55,8 +55,10 @@ import Arrow from '../Arrow.astro';
     bottom: max(var(--pad), env(safe-area-inset-bottom));
     display: grid;
     place-items: center;
-    width: 48px;
-    height: 48px;
+    --size: 48px;
+    width: var(--size);
+    height: var(--size);
+    overflow: hidden;
     padding: 0;
     border: 0;
     border-radius: 999px;
@@ -73,9 +75,9 @@ import Arrow from '../Arrow.astro';
   .rise:focus-visible { outline: 2px dashed var(--heading-ink); outline-offset: 5px; }
   :global([data-theme='dark']) .rise { --ink: var(--heading-ink); --on: var(--bg); }
 
-  .arr { position: relative; width: 28px; height: 28px; overflow: hidden; rotate: 90deg; }
+  .arr { position: relative; width: 28px; height: 28px; rotate: 90deg; }
   .a { position: absolute; inset: 0; display: grid; place-items: center; transition: transform var(--dur-slow) var(--ease-out); }
-  .a.next { transform: translate(150%, 0); }
+  .a.next { transform: translateX(var(--size)); }
 
   .label { display: none; font-family: var(--name-font); font-size: 1.15rem; line-height: 1; }
 
@@ -84,18 +86,19 @@ import Arrow from '../Arrow.astro';
       left: 0;
       right: 0;
       margin-inline: auto;
+      padding: 0 1.75rem 0 1.4rem;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 0.5rem;
-      width: min(76%, 21rem);
-      height: 60px;
+      width: max-content;
+      --size: 60px;
     }
     .label { display: block; }
   }
 
   @media (hover: hover) {
-    .rise:hover .lead { transform: translate(-150%, 0); }
+    .rise:hover .lead { transform: translateX(calc(-1 * var(--size))); }
     .rise:hover .next { transform: none; }
   }
 </style>

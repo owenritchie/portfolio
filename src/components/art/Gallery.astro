@@ -38,7 +38,7 @@ import { all, attrs, columns } from './photos';
   .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); align-items: start; padding: 0 var(--bleed-r) 0 var(--bleed-l); }
   .col { display: grid; gap: var(--gap); }
   button { display: block; width: 100%; }
-  .gallery :global(button) { padding: 0; border: 0; background: none; border-radius: var(--rad); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .gallery :global(button) { padding: 0; border: 0; background: none; border-radius: var(--rad); cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
   img { display: block; width: 100%; aspect-ratio: var(--r); object-fit: cover; border-radius: var(--rad); }
   .gone { opacity: 0; }
   canvas, .grid { display: none; }
@@ -47,7 +47,7 @@ import { all, attrs, columns } from './photos';
   .gallery.gpu .cols { visibility: hidden; }
   .gallery.gpu canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
   .gallery :global(.tile) { position: absolute; top: 0; left: 0; z-index: 1; }
-  .gallery :global(button:focus-visible) { outline: 2px dashed var(--heading-ink); outline-offset: 4px; }
+  .gallery :global(button:focus-visible:not(.quiet)) { outline: 2px dashed var(--heading-ink); outline-offset: 4px; }
 
   @media (max-width: 768px) {
     .stage { display: none; }
