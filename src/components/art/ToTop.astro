@@ -1,0 +1,101 @@
+---
+import Arrow from '../Arrow.astro';
+---
+
+<button class="rise" id="rise" type="button" aria-label="Back to top">
+  <span class="arr">
+    <span class="a lead"><Arrow dir="left" size={21} /></span>
+    <span class="a next"><Arrow dir="left" size={21} /></span>
+  </span>
+  <span class="label">Back to top</span>
+</button>
+
+<script>
+  import { calm, clamp } from './engine';
+
+  const rise = document.getElementById('rise')!;
+  const footer = document.querySelector('footer');
+  const check = () => {
+    const left = document.documentElement.scrollHeight - innerHeight - scrollY;
+    rise.classList.toggle('on', scrollY > innerHeight * 0.6 && left > 24);
+    const lift = footer ? Math.max(0, innerHeight - footer.getBoundingClientRect().top) : 0;
+    rise.style.translate = lift ? `0 ${-lift}px` : '';
+  };
+  addEventListener('scroll', check, { passive: true });
+  addEventListener('resize', check);
+  check();
+
+  let ride = 0;
+  const stop = () => { cancelAnimationFrame(ride); ride = 0; };
+  const up = () => {
+    stop();
+    const from = scrollY;
+    if (calm.matches) return scrollTo({ top: 0, behavior: 'instant' });
+    const time = Math.min(2800, 1000 + from * 0.14);
+    const began = performance.now();
+    const go = (now: number) => {
+      const t = clamp((now - began) / time);
+      const e = t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
+      scrollTo({ top: from * (1 - e), behavior: 'instant' });
+      ride = t < 1 ? requestAnimationFrame(go) : 0;
+    };
+    ride = requestAnimationFrame(go);
+  };
+  rise.addEventListener('click', up);
+  (['wheel', 'touchstart', 'keydown'] as const).forEach((n) => addEventListener(n, stop, { passive: true }));
+</script>
+
+<style>
+  .rise {
+    --ink: oklch(0.26 0.06 140);
+    --on: oklch(0.91 0.1 128);
+    position: fixed;
+    z-index: 390;
+    left: calc(50% - 24px);
+    bottom: max(var(--pad), env(safe-area-inset-bottom));
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--on);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(1.25rem);
+    transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out), visibility 0s linear var(--dur-slow);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .rise.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+  .rise:focus-visible { outline: 2px dashed var(--heading-ink); outline-offset: 5px; }
+  :global([data-theme='dark']) .rise { --ink: var(--heading-ink); --on: var(--bg); }
+
+  .arr { position: relative; width: 28px; height: 28px; overflow: hidden; rotate: 90deg; }
+  .a { position: absolute; inset: 0; display: grid; place-items: center; transition: transform var(--dur-slow) var(--ease-out); }
+  .a.next { transform: translate(150%, 0); }
+
+  .label { display: none; font-family: var(--name-font); font-size: 1.15rem; line-height: 1; }
+
+  @media (max-width: 768px) {
+    .rise {
+      left: 0;
+      right: 0;
+      margin-inline: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      width: min(76%, 21rem);
+      height: 60px;
+    }
+    .label { display: block; }
+  }
+
+  @media (hover: hover) {
+    .rise:hover .lead { transform: translate(-150%, 0); }
+    .rise:hover .next { transform: none; }
+  }
+</style>

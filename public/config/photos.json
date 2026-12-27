@@ -1,0 +1,98 @@
+[
+  {
+    "id": "aa",
+    "title": "Ants from Up There",
+    "location": "Rio Celeste, Costa Rica",
+    "alt": "Two golden ants meeting on a rock",
+    "ratio": 1.5888,
+    "focus": "45% 40%"
+  },
+  {
+    "id": "al",
+    "title": "Late Summer",
+    "location": "Landon's Bay, Canada",
+    "alt": "Water snake curled on lily pads",
+    "ratio": 1,
+    "focus": "50% 60%"
+  },
+  {
+    "id": "aj",
+    "title": "Ambush",
+    "location": "1000 Islands, Canada",
+    "alt": "Clearwing moth feeding on lavender",
+    "ratio": 1.8277,
+    "focus": "40% 50%"
+  },
+  {
+    "id": "ai",
+    "title": "Big Stretch",
+    "location": "Guanacaste, Costa Rica",
+    "alt": "Sloth reaching through sunlit leaves",
+    "ratio": 0.75,
+    "focus": "50% 45%"
+  },
+  {
+    "id": "ac",
+    "title": "Curves",
+    "location": "Alishan, Taiwan",
+    "alt": "Road winding through a misty forest",
+    "ratio": 0.7504,
+    "focus": "40% 60%"
+  },
+  {
+    "id": "ab",
+    "title": "Battle Scars",
+    "location": "Thunder Bay, Canada",
+    "alt": "Duck splashing water with its bill open",
+    "ratio": 1.0433,
+    "focus": "45% 40%"
+  },
+  {
+    "id": "ak",
+    "title": "Caribbean Evening",
+    "location": "Eleuthera, Bahamas",
+    "alt": "Pelicans on pier posts at sunset",
+    "ratio": 1.504,
+    "focus": "50% 65%"
+  },
+  {
+    "id": "ah",
+    "title": "Blur",
+    "location": "Gananoque, Canada",
+    "alt": "Red taxi blurred by city lights",
+    "ratio": 1,
+    "focus": "70% 60%"
+  },
+  {
+    "id": "ag",
+    "title": "Bund",
+    "location": "Shanghai, China",
+    "alt": "Crowd in front of the Shanghai skyline at night",
+    "ratio": 1.5,
+    "focus": "60% 50%"
+  },
+  {
+    "id": "ad",
+    "title": "Strangers",
+    "location": "Taipei, Taiwan",
+    "alt": "Blurred figures crossing a dark street",
+    "ratio": 0.7497,
+    "focus": "50% 55%"
+  },
+  {
+    "id": "ae",
+    "title": "Xunantunich",
+    "location": "Cayo District, Belize",
+    "alt": "Stairs climbing a Mayan pyramid",
+    "ratio": 1.5004,
+    "focus": "52% 50%"
+  },
+  {
+    "id": "af",
+    "title": "Fine Line",
+    "location": "Landon's Bay, Canada",
+    "alt": "Butterfly resting on the ground in black and white",
+    "ratio": 2.052,
+    "focus": "48% 50%"
+  }
+]

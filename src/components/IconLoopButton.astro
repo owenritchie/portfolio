@@ -1,4 +1,6 @@
 ---
+import Arrow from './Arrow.astro';
+
 interface Props {
   label: string;
   href?: string;
@@ -16,28 +18,10 @@ const tagAttrs = href ? { href, target, rel } : { type: 'button' as const };
 <Tag class="ib" id={id} aria-label={label} {...tagAttrs}>
   <span class="ib-viewport">
     <span class="ib-icon ib-icon--lead">
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-        focusable="false"
-      ><path d="M19 12H5M5 12l6.5-6.5M5 12l6.5 6.5" /></svg>
+      <Arrow dir="left" size={21} />
     </span>
     <span class="ib-icon ib-icon--next">
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-        focusable="false"
-      ><path d="M19 12H5M5 12l6.5-6.5M5 12l6.5 6.5" /></svg>
+      <Arrow dir="left" size={21} />
     </span>
   </span>
 </Tag>
@@ -45,7 +29,6 @@ const tagAttrs = href ? { href, target, rel } : { type: 'button' as const };
 <style>
   .ib {
     --ib-size: 48px;
-    --ib-icon: 22px;
     --ib-travel: 150%;
     --ib-bg: transparent;
     --ib-fg: oklch(0.32 0.05 150);
@@ -90,21 +73,6 @@ const tagAttrs = href ? { href, target, rel } : { type: 'button' as const };
     transform: translate(var(--rx), var(--ry));
   }
 
-  .ib:hover .ib-icon--lead,
-  .ib:focus-visible .ib-icon--lead {
-    transform: translate(var(--tx), var(--ty));
-  }
-
-  .ib:hover .ib-icon--next,
-  .ib:focus-visible .ib-icon--next {
-    transform: translate(0, 0);
-  }
-
-  .ib-icon svg {
-    width: var(--ib-icon);
-    height: var(--ib-icon);
-  }
-
   .ib::after {
     content: "";
     position: absolute;
@@ -119,19 +87,16 @@ const tagAttrs = href ? { href, target, rel } : { type: 'button' as const };
       transform var(--dur-base) var(--ease-out);
   }
 
-  .ib:hover::after,
-  .ib:focus-visible::after {
-    opacity: 1;
-    transform: scale(1);
-  }
+  .ib:focus-visible { outline: none; --ib-bg: color-mix(in oklch, var(--dash-color) 25%, transparent); }
+  .ib:focus-visible .ib-icon--lead { transform: translate(var(--tx), var(--ty)); }
+  .ib:focus-visible .ib-icon--next { transform: translate(0, 0); }
+  .ib:focus-visible::after { opacity: 1; transform: scale(1); }
 
-  .ib:focus-visible {
-    outline: none;
-  }
-
-  .ib:hover,
-  .ib:focus-visible {
-    --ib-bg: color-mix(in oklch, var(--dash-color) 25%, transparent);
+  @media (hover: hover) {
+    .ib:hover { --ib-bg: color-mix(in oklch, var(--dash-color) 25%, transparent); }
+    .ib:hover .ib-icon--lead { transform: translate(var(--tx), var(--ty)); }
+    .ib:hover .ib-icon--next { transform: translate(0, 0); }
+    .ib:hover::after { opacity: 1; transform: scale(1); }
   }
 
   :global([data-theme="dark"]) .ib {

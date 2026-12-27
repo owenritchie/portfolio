@@ -1,126 +1,62 @@
 ---
-interface Props {
-  photos: string[];
-}
-
-const { photos } = Astro.props;
+import { all, attrs, columns } from './photos';
 ---
 
-<section class="gallery">
-  {photos.map((photo) => (
-    <button class="photo-item" onclick={`openLightbox('/photos/${photo}')`} aria-label="View photo">
-      <div class="photo-inner">
-        <img src={`/photos/${photo}`} alt="" loading="lazy" decoding="async" />
-      </div>
-    </button>
-  ))}
+<section class="gallery" id="gallery">
+  <div class="stage">
+    <div class="cols">
+      {columns.map((c) => (
+        <div class="col">
+          {c.map((p) => <button type="button" data-id={p.id}><img {...attrs(p)} data-r={p.ratio} data-id={p.id} data-title={p.title} /></button>)}
+        </div>
+      ))}
+    </div>
+    <canvas aria-hidden="true"></canvas>
+  </div>
+  <div class="grid">
+    {all.map((p) => <div data-reveal="up"><button type="button" data-id={p.id}><img {...attrs(p)} /></button></div>)}
+  </div>
 </section>
 
+<script>
+  import { small, start } from './engine';
+  import { water } from './water';
+
+  const gallery = document.getElementById('gallery')!;
+  const begin = () => {
+    if (small.matches) return;
+    small.removeEventListener('change', begin);
+    start(gallery, water);
+  };
+  small.addEventListener('change', begin);
+  begin();
+</script>
+
 <style>
-  .gallery {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1rem;
-  }
+  .gallery { --gap: 1rem; --rad: 14px; margin-left: calc(-1 * var(--bleed-l)); margin-right: calc(-1 * var(--bleed-r)); }
+  .stage { position: relative; }
+  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); align-items: start; padding: 0 var(--bleed-r) 0 var(--bleed-l); }
+  .col { display: grid; gap: var(--gap); }
+  button { display: block; width: 100%; }
+  .gallery :global(button) { padding: 0; border: 0; background: none; border-radius: var(--rad); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  img { display: block; width: 100%; aspect-ratio: var(--r); object-fit: cover; border-radius: var(--rad); }
+  .gone { opacity: 0; }
+  canvas, .grid { display: none; }
 
-  .photo-item {
-    background: none;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-    border-radius: 16px;
-    border: var(--dash-width) dashed transparent;
-    aspect-ratio: 1;
-    display: block;
-    width: 100%;
-    opacity: 0;
-    transform: translateY(30px);
-    transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out), border-color var(--dur-base) var(--ease-out);
-  }
-
-  :global(.photo-item.visible) {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  .photo-item:hover {
-    border-color: var(--dash-color);
-  }
-
-  .photo-inner {
-    border-radius: 14px;
-    overflow: hidden;
-    width: 100%;
-    height: 100%;
-    transition: transform var(--dur-base) var(--ease-out);
-  }
-
-  .photo-item:hover .photo-inner {
-    transform: scale(0.97);
-  }
-
-  .photo-inner img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
+  .gallery.gpu .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; overflow: clip; }
+  .gallery.gpu .cols { visibility: hidden; }
+  .gallery.gpu canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  .gallery :global(.tile) { position: absolute; top: 0; left: 0; z-index: 1; }
+  .gallery :global(button:focus-visible) { outline: 2px dashed var(--heading-ink); outline-offset: 4px; }
 
   @media (max-width: 768px) {
-    .gallery {
-      gap: 0.5rem;
-    }
+    .stage { display: none; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; padding: 0 var(--bleed-r) 0 var(--bleed-l); }
+    .grid img { aspect-ratio: 1; }
   }
 
   @media (max-width: 480px) {
-    .gallery {
-      grid-template-columns: 1fr;
-    }
-
-    .photo-item {
-      border-radius: 10px;
-    }
-
-    .photo-inner {
-      border-radius: 8px;
-    }
+    .gallery { --rad: 8px; }
+    .grid { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
-
-<script>
-  function preloadGallery() {
-    const imgs = document.querySelectorAll<HTMLImageElement>('.photo-item img[loading="lazy"]');
-    const run = () => imgs.forEach((img) => { img.loading = 'eager'; });
-    if ('requestIdleCallback' in window) (window as any).requestIdleCallback(run, { timeout: 2000 });
-    else setTimeout(run, 500);
-  }
-
-  if (document.readyState === 'complete') preloadGallery();
-  else addEventListener('load', preloadGallery, { once: true });
-
-  function initGalleryCards() {
-    const items = document.querySelectorAll('.photo-item');
-
-    items.forEach((item, i) => {
-      const col = i % 3;
-      (item as HTMLElement).style.transitionDelay = `${col * 0.1}s`;
-    });
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('visible');
-        }
-      });
-    }, {
-      threshold: 0.1,
-      rootMargin: '0px 0px -50px 0px'
-    });
-
-    items.forEach(item => observer.observe(item));
-  }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    initGalleryCards();
-  });
-</script>

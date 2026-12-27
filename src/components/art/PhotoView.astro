@@ -1,0 +1,183 @@
+---
+import IconLoopButton from '../IconLoopButton.astro';
+import { all } from './photos';
+---
+
+<dialog class="photo-view" id="photo-view" tabindex="-1" aria-labelledby="pv-name" aria-describedby="pv-place" data-photos={JSON.stringify(all)}>
+  <div class="paper"></div>
+  <div class="close"><IconLoopButton label="Close photo" id="pv-close" /></div>
+  <div class="hold"><img id="pv-img" alt="" /></div>
+  <div class="words">
+    <div class="copy" aria-live="polite">
+      <h2 id="pv-name"></h2>
+      <p id="pv-place"></p>
+    </div>
+    <div class="steps">
+      <IconLoopButton label="Previous photo" id="pv-prev" />
+      <span class="turn"><IconLoopButton label="Next photo" id="pv-next" /></span>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { calm, wake } from './engine';
+  import type { Photo } from './photos';
+
+  const view = document.getElementById('photo-view') as HTMLDialogElement;
+  const photos: Photo[] = JSON.parse(view.dataset.photos!);
+  const img = document.getElementById('pv-img') as HTMLImageElement;
+  const name = document.getElementById('pv-name')!;
+  const where = document.getElementById('pv-place')!;
+  const paper = view.querySelector<HTMLElement>('.paper')!;
+  const extras = [...view.querySelectorAll<HTMLElement>('.close, .words')];
+  const curve = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  let now = 0;
+  let from: HTMLElement | undefined;
+  let busy = false;
+
+  const play = (el: Element, frames: Keyframe[], ms: number, delay = 0) =>
+    el.animate(frames, { duration: calm.matches ? 1 : ms, delay: calm.matches ? 0 : delay, easing: curve, fill: 'both' });
+
+  const fill = async (n: number) => {
+    now = (n + photos.length) % photos.length;
+    const p = photos[now];
+    img.src = `/photos/${p.id}.jpg`;
+    img.alt = p.alt;
+    img.style.setProperty('--r', String(p.ratio));
+    name.textContent = p.title;
+    where.textContent = p.location;
+    await img.decode().catch(() => {});
+  };
+
+  const shown = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) * r.width;
+  };
+  const spot = (id: string) =>
+    [...document.querySelectorAll<HTMLElement>(`#gallery button[data-id="${id}"]`)]
+      .filter((el) => getComputedStyle(el).visibility !== 'hidden' && shown(el) > 0)
+      .sort((a, b) => shown(b) - shown(a))[0];
+  const place = (el: HTMLElement) => {
+    const a = el.getBoundingClientRect();
+    const b = img.getBoundingClientRect();
+    const k = Math.max(a.width / b.width, a.height / b.height);
+    const [fx, fy] = photos[now].focus.split(' ').map((v) => parseFloat(v) / 100);
+    const x = (b.width * k - a.width) * fx;
+    const y = (b.height * k - a.height) * fy;
+    const cut = [y, b.width * k - a.width - x, b.height * k - a.height - y, x].map((v) => `${Math.max(0, v / k).toFixed(2)}px`).join(' ');
+    const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) / k;
+    return { transform: `translate(${a.left - x - b.left}px,${a.top - y - b.top}px) scale(${k})`, clipPath: `inset(${cut} round ${rad}px)` };
+  };
+  const rest = { transform: 'none', clipPath: 'inset(0px 0px 0px 0px round 14px)' };
+  const settle = () => [img, paper, ...extras].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+  const lift = (el?: HTMLElement) => {
+    from?.classList.remove('gone');
+    from = el;
+    el?.classList.add('gone');
+    wake();
+  };
+
+  const open = async (el: HTMLElement) => {
+    if (busy || view.open) return;
+    busy = true;
+    await fill(photos.findIndex((p) => p.id === el.dataset.id));
+    document.body.style.overflow = 'hidden';
+    view.showModal();
+    view.focus();
+    lift(el);
+    play(paper, [{ opacity: 0 }, { opacity: 1 }], 450);
+    extras.forEach((x) => play(x, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], 500, 220));
+    await play(img, [place(el), rest], 650).finished;
+    settle();
+    busy = false;
+  };
+
+  const close = async () => {
+    if (busy || !view.open) return;
+    busy = true;
+    const el = spot(photos[now].id);
+    lift(el);
+    extras.forEach((x) => play(x, [{ opacity: 1 }, { opacity: 0 }], 180));
+    play(paper, [{ opacity: 1 }, { opacity: 0 }], 450);
+    await play(img, el ? [rest, place(el)] : [{ opacity: 1 }, { opacity: 0 }], el ? 550 : 300).finished;
+    document.body.style.overflow = '';
+    lift();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      view.close();
+      settle();
+      el?.focus({ preventScroll: true });
+      busy = false;
+    }));
+  };
+
+  const step = async (by: number) => {
+    if (busy) return;
+    busy = true;
+    const copy = view.querySelector('.copy')!;
+    await Promise.all([img, copy].map((x) => play(x, [{ opacity: 1 }, { opacity: 0 }], 180).finished));
+    await fill(now + by);
+    await Promise.all([img, copy].map((x) => play(x, [{ opacity: 0 }, { opacity: 1 }], 320).finished));
+    [img, copy].forEach((x) => x.getAnimations().forEach((a) => a.cancel()));
+    busy = false;
+  };
+
+  document.getElementById('gallery')!.addEventListener('click', (e) => {
+    const el = (e.target as Element).closest<HTMLElement>('button[data-id]');
+    if (el) open(el);
+  });
+  document.getElementById('pv-close')!.addEventListener('click', close);
+  document.getElementById('pv-prev')!.addEventListener('click', () => step(-1));
+  document.getElementById('pv-next')!.addEventListener('click', () => step(1));
+  view.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+  view.addEventListener('click', (e) => {
+    if ((e.target as Element).matches('.photo-view, .paper, .hold')) close();
+  });
+  view.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    if (e.key === 'ArrowRight') step(1);
+    if (e.key === 'ArrowLeft') step(-1);
+  });
+</script>
+
+<style>
+  .photo-view {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    overflow: hidden;
+    overscroll-behavior: contain;
+    padding: max(1.75rem, env(safe-area-inset-top)) var(--bleed-r) max(1.75rem, env(safe-area-inset-bottom)) var(--bleed-l);
+  }
+  .photo-view[open] { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 1.25rem; }
+  .photo-view:focus { outline: none; }
+  .photo-view::backdrop { background: none; }
+  .paper { position: absolute; inset: 0; background: var(--bg); }
+  .close { position: relative; z-index: 2; justify-self: start; }
+  .hold { position: relative; z-index: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
+  .hold img { display: block; width: min(100cqw, calc(100cqh * var(--r, 1))); aspect-ratio: var(--r, 1); border-radius: 14px; transform-origin: 0 0; }
+  .words { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2rem; }
+  h2 { padding-block: 0.08em; font-family: var(--heading-font); font-weight: bold; font-size: clamp(2.4rem, 4vw, 4rem); line-height: 1.05; color: var(--heading-ink); text-wrap: balance; }
+  p { margin-top: 0.3rem; font-family: var(--name-font); font-size: clamp(1.1rem, 1.35vw, 1.3rem); line-height: 1.4; color: var(--text-muted); }
+  .steps { display: flex; gap: 1.75rem; padding: 0.5rem; }
+  .turn { display: grid; rotate: 180deg; }
+
+  @media (min-width: 769px) and (orientation: landscape) {
+    .photo-view[open] { grid-template-rows: minmax(0, 1fr) auto; }
+    .close { position: absolute; top: max(1.75rem, env(safe-area-inset-top)); left: var(--bleed-l); }
+    .hold { margin-inline: 5rem; }
+  }
+
+  @media (max-width: 480px) {
+    .words { align-items: end; gap: 1rem; }
+    .copy { min-height: 6.6rem; display: flex; flex-direction: column; justify-content: flex-end; }
+    h2 { font-size: 2.1rem; }
+    .steps { gap: 1.4rem; padding: 0.4rem 0.5rem 0.4rem 0; }
+  }
+</style>

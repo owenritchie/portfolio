@@ -1,67 +1,16 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import IconLoopButton from '../components/IconLoopButton.astro';
-import FeaturedSection from '../components/art/FeaturedSection.astro';
+import ArtHeader from '../components/art/ArtHeader.astro';
 import Gallery from '../components/art/Gallery.astro';
-import Lightbox from '../components/art/Lightbox.astro';
+import PhotoView from '../components/art/PhotoView.astro';
 import Footer from '../components/Footer.astro';
 import Pendulum from '../components/Pendulum.astro';
-import { readdir } from 'node:fs/promises';
-import { resolve } from 'node:path';
-
-const photosDir = resolve('./public/photos');
-const photoFiles = (await readdir(photosDir))
-  .filter(f => /\.(jpg|jpeg|png|webp|gif)$/i.test(f))
-  .sort();
 ---
 
 <Layout title="Art — Owen Ritchie">
   <Pendulum />
-  <div class="page">
-    <header class="page-header">
-      <IconLoopButton
-        label="Back"
-        href="/home"
-        id="art-back"
-      />
-    </header>
-
-    <FeaturedSection />
-    <Gallery photos={photoFiles} />
-  </div>
-
+  <ArtHeader />
+  <Gallery />
   <Footer rounded flush />
-
-  <Lightbox />
-
+  <PhotoView />
 </Layout>
-
-<script>
-  document.getElementById('art-back')?.addEventListener('click', (e) => {
-    if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) {
-      e.preventDefault();
-      history.back();
-    }
-  });
-</script>
-
-<style>
-  .page {
-    width: 100%;
-    position: relative;
-  }
-
-  .page-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 2.2rem;
-    margin-bottom: 3rem;
-  }
-
-  @media (max-width: 768px) {
-    .page-header {
-      margin-bottom: 2rem;
-    }
-  }
-</style>

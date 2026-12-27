@@ -1,0 +1,35 @@
+---
+import IconLoopButton from '../IconLoopButton.astro';
+import ToTop from './ToTop.astro';
+import FeaturedSection from './FeaturedSection.astro';
+---
+
+<div class="back"><IconLoopButton label="Back" href="/home" id="art-back" /></div>
+
+<div class="featured"><FeaturedSection /></div>
+
+<ToTop />
+
+<script>
+  document.getElementById('art-back')!.addEventListener('click', (e) => {
+    if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) {
+      e.preventDefault();
+      history.back();
+    }
+  });
+</script>
+
+<style>
+  .back {
+    position: absolute;
+    z-index: 2;
+    top: max(var(--pad), env(safe-area-inset-top));
+    left: var(--bleed-l);
+  }
+
+  .featured { padding-top: 2rem; }
+
+  @media (max-width: 680px) {
+    .featured { padding-top: 3.5rem; }
+  }
+</style>
